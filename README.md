@@ -1,4 +1,4 @@
-# Baluki Studio
+# Apuntia Studio
 
 App de estudio: apuntes, calendario, agenda, chat con IA, dosier PDF, mapas mentales y plan de la semana.
 

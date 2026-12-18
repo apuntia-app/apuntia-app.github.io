@@ -10,13 +10,13 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Baluki">
+<meta name="apple-mobile-web-app-title" content="Apuntia">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script src="config.js"></script>
 <script src="shim.js"></script>
 <meta name="color-scheme" content="only light">
 <meta name="darkreader-lock">
-<title>Baluki Studio</title>
+<title>Apuntia Studio</title>
 <meta name="claude:search" content="Agenda de estudio personal con cuatro pestañas con iconos: asignaturas en tarjetas de colores con su icono, calendario con horario semanal y temporizador pomodoro, exámenes con cuenta atrás y un chat con Claude para preguntar dudas sobre un tema o un apunte, más tarjetas de repaso por tema, subrayado de apuntes y avisos cuando toca estudiar. Los apuntes (fotos, PDF y notas) se abren en pestañas agrupadas por asignatura con colores, como los grupos de pestañas de un navegador, y se pueden ver dos a la vez. Parecido a un study planner o una agenda escolar con modo focus.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -815,7 +815,7 @@ body.inner #dkbtn{top:-2px;min-height:34px;padding:4px 10px}
 </head>
 <body>
 <header class="band"><div class="deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="wrap">
-<div class="hrow"><button id="dkbtn" type="button" data-a="dark" aria-label="Cambiar entre modo claro y oscuro"></button><div><p class="hello" id="hello"></p><h1 class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5c-2.2-1.6-5.2-2.1-8-1.6v13.2c2.8-.5 5.8 0 8 1.6 2.2-1.6 5.2-2.1 8-1.6V4.9c-2.8-.5-5.8 0-8 1.6z"/><path d="M12 6.5v13.2"/><path d="M17.2 1.8l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" fill="currentColor" stroke-width="1"/></svg></span><span class="bn">Baluki <span>Studio</span></span></h1>
+<div class="hrow"><button id="dkbtn" type="button" data-a="dark" aria-label="Cambiar entre modo claro y oscuro"></button><div><p class="hello" id="hello"></p><h1 class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5c-2.2-1.6-5.2-2.1-8-1.6v13.2c2.8-.5 5.8 0 8 1.6 2.2-1.6 5.2-2.1 8-1.6V4.9c-2.8-.5-5.8 0-8 1.6z"/><path d="M12 6.5v13.2"/><path d="M17.2 1.8l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" fill="currentColor" stroke-width="1"/></svg></span><span class="bn">Apuntia <span>Studio</span></span></h1>
 <p id="sub">Tus asignaturas, tu horario y tus exámenes en un sitio.</p></div>
 </div>
 <div id="today" class="today"></div>
@@ -983,7 +983,7 @@ function header(){
 function left(){return !T?0:T.paused?T.left:T.end-Date.now()}
 function fbar(){
   const f=document.getElementById('fbar');
-  if(!T){f.className='';f.innerHTML='';document.title='Baluki Studio';return}
+  if(!T){f.className='';f.innerHTML='';document.title='Apuntia Studio';return}
   const s=sub(T.subj)||{name:'Estudio',color:'#888'};
   f.className='on';
   f.innerHTML=`<span class="dot" style="--c:${esc(s.color)}"></span><span class="tm" id="fbt">${mmss(left())}</span><span class="small">${T.phase==='focus'?'Focus · '+esc(s.short||s.name):'Descanso'+(pickBrk(),!brk.done?' · '+BRK[brk.i].e+' '+esc(BRK[brk.i].t):'')}${T.paused?' · en pausa':''}</span>

@@ -1,4 +1,4 @@
-// Baluki Studio · servidor de la IA (lógica). index.ts lo pone en marcha.
+// Apuntia Studio · servidor de la IA (lógica). index.ts lo pone en marcha.
 // La app nunca ve la clave de Anthropic: solo este servidor la usa.
 import Anthropic from "npm:@anthropic-ai/sdk@1.22.0";
 
@@ -13,7 +13,7 @@ export type Deps = {
 };
 
 const SYSTEM =
-  "Eres el asistente de estudio de Baluki Studio, una app para estudiantes de secundaria y bachillerato en España. " +
+  "Eres el asistente de estudio de Apuntia Studio, una app para estudiantes de secundaria y bachillerato en España. " +
   "Respondes en español, con palabras claras, y sigues las instrucciones de la app sobre formato y tarea. " +
   "Ayudas a estudiar y a entender: explicas, resumes, preguntas la lección y corriges. " +
   "Los usuarios pueden ser menores: mantén siempre un tono adecuado y no pidas datos personales.";

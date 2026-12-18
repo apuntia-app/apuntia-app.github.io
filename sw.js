@@ -1,9 +1,9 @@
-/* Baluki Studio · Service Worker
+/* Apuntia Studio · Service Worker
  * 1) La app pide los archivos (fotos, PDFs) a la dirección _blob/<id>: aquí los traemos
  *    de Supabase Storage con la sesión de quien ha entrado (solo cada persona ve los suyos).
  * 2) Guarda una copia de la app para que abra rápido y aunque no haya internet.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = ['./', 'index.html', 'shim.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.svg'];
 const CDN = /^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com)\//;
 let auth = null; // { url, key, token }

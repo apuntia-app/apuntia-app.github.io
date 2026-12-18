@@ -1,4 +1,4 @@
-// Configuración de Baluki Studio (versión web).
+// Configuración de Apuntia Studio (versión web).
 // Rellena estos dos datos con los de tu proyecto de Supabase:
 //   Supabase → Project Settings → API → "Project URL" y "anon public key".
 // La clave "anon" es pública: se puede ver en la web sin peligro,

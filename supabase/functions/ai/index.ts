@@ -1,4 +1,4 @@
-// Baluki Studio · servidor de la IA (Supabase Edge Function "ai").
+// Apuntia Studio · servidor de la IA (Supabase Edge Function "ai").
 // Secretos necesarios (Supabase → Edge Functions → Secrets): ANTHROPIC_API_KEY.
 // Opcionales: AI_MODEL, AI_EFFORT, AI_MAX_TOKENS, AI_DAILY_REQUESTS, AI_DAILY_POINTS.
 import Anthropic from "npm:@anthropic-ai/sdk@1.22.0";

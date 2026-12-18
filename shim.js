@@ -1,4 +1,4 @@
-/* Baluki Studio · versión web
+/* Apuntia Studio · versión web
  * Este archivo hace de "puente": la app se escribió para funcionar dentro de Claude
  * (window.claude.use('db'), 'user', 'assets', 'downloads', 'dictation'…).
  * Aquí damos esas mismas piezas, pero usando Supabase (cuentas y datos)
@@ -71,7 +71,7 @@
       #bk-login .legal{font-size:12px;margin-top:16px;color:var(--mut,#6b6880)}
     </style>
     <form class="bx" novalidate>
-      <h1>Baluki Studio</h1>
+      <h1>Apuntia Studio</h1>
       <p>Entra para guardar tus apuntes y verlos en todos tus aparatos.</p>
       <input type="email" name="email" placeholder="Tu correo" autocomplete="email" required>
       <button class="pri" type="submit">Enviarme un enlace para entrar</button>

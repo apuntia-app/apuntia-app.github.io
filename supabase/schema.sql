@@ -1,4 +1,4 @@
--- Baluki Studio · base de datos en Supabase
+-- Apuntia Studio · base de datos en Supabase
 -- Cómo usarlo: Supabase → SQL Editor → New query → pega todo esto → Run.
 
 -- 1) Tabla con los datos de cada usuario (apuntes, calendario, chat…)
