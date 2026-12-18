@@ -1,12 +1,20 @@
 /* Baluki Studio · Service Worker
- * La app pide los archivos (fotos, PDFs) a la dirección /_blob/<id>.
- * Aquí los traemos de Supabase Storage con la sesión de quien ha entrado,
- * así solo cada persona puede ver sus archivos.
+ * 1) La app pide los archivos (fotos, PDFs) a la dirección _blob/<id>: aquí los traemos
+ *    de Supabase Storage con la sesión de quien ha entrado (solo cada persona ve los suyos).
+ * 2) Guarda una copia de la app para que abra rápido y aunque no haya internet.
  */
+const VERSION = 'v1';
+const SHELL = ['./', 'index.html', 'shim.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.svg'];
+const CDN = /^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com)\//;
 let auth = null; // { url, key, token }
 
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open('shell-' + VERSION).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k !== 'shell-' + VERSION && k !== 'cdn') await caches.delete(k);
+  await self.clients.claim();
+})()));
 self.addEventListener('message', e => { if (e.data?.type === 'bk-auth') auth = e.data });
 
 async function askClient() {
@@ -23,7 +31,7 @@ async function askClient() {
   return null;
 }
 
-async function blob(req, id) {
+async function blob(id) {
   if (!auth?.token) auth = await askClient();
   if (!auth?.token) return new Response('Sin sesión', { status: 401 });
   const get = () => fetch(auth.url + '/storage/v1/object/authenticated/files/' + id.split('/').map(encodeURIComponent).join('/'),
@@ -35,10 +43,36 @@ async function blob(req, id) {
   return r;
 }
 
+// Primero internet (para tener siempre la última versión); si no hay, la copia guardada.
+async function networkFirst(req) {
+  const c = await caches.open('shell-' + VERSION);
+  try {
+    const r = await fetch(req);
+    if (r.ok) c.put(req, r.clone());
+    return r;
+  } catch (e) {
+    return (await c.match(req, { ignoreSearch: true })) || (req.mode === 'navigate' && await c.match('index.html')) || Response.error();
+  }
+}
+// Librerías de los CDN (versiones fijas): la copia guardada vale para siempre.
+async function cacheFirst(req) {
+  const c = await caches.open('cdn');
+  const hit = await c.match(req);
+  if (hit) return hit;
+  const r = await fetch(req);
+  if (r.ok) c.put(req, r.clone());
+  return r;
+}
+
 self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url);
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const u = new URL(req.url);
   if (u.origin === location.origin && u.pathname.includes('/_blob/')) {
-    const id = decodeURIComponent(u.pathname.split('/_blob/')[1] || '');
-    e.respondWith(blob(e.request, id));
+    e.respondWith(blob(decodeURIComponent(u.pathname.split('/_blob/')[1] || '')));
+  } else if (u.origin === location.origin) {
+    e.respondWith(networkFirst(req));
+  } else if (CDN.test(req.url)) {
+    e.respondWith(cacheFirst(req));
   }
 });

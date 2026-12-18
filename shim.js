@@ -78,7 +78,7 @@
       <div class="or">o bien</div>
       <button class="gh" type="button" data-g>Entrar con Google</button>
       <div class="msg" aria-live="polite"></div>
-      <div class="legal">Si tienes menos de 14 años, necesitas el permiso de tu padre, madre o tutor para crear una cuenta.</div>
+      <div class="legal">Si tienes menos de 14 años, necesitas el permiso de tu padre, madre o tutor para crear una cuenta. Al entrar aceptas la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</div>
     </form>`;
     document.body.appendChild(loginEl);
     const f = loginEl.querySelector('form'), msg = loginEl.querySelector('.msg');
@@ -96,6 +96,46 @@
     });
   }
   function hideLogin() { loginEl?.remove(); loginEl = null }
+
+  /* ---------- botón de cuenta (correo + cerrar sesión) ---------- */
+  function accountButton() {
+    if (document.getElementById('bk-acct') || !session) return;
+    const host = document.querySelector('.hrow') || document.body;
+    const w = document.createElement('div');
+    w.id = 'bk-acct';
+    w.innerHTML = `<style>
+      #bk-tr{position:absolute;right:0;top:-2px;z-index:50;display:flex;gap:8px;align-items:center}
+      #bk-tr #dkbtn{position:static}
+      .hrow:has(#bk-tr) .hello{max-width:calc(100% - 96px)}
+      #bk-acct{position:relative}
+      #bk-acct>button{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line,#dcd5f2);background:var(--card,#fff);color:var(--ink,#16141f);font:600 15px system-ui,sans-serif;cursor:pointer}
+      #bk-acct .pop{position:absolute;right:0;top:46px;min-width:230px;background:var(--card,#fff);color:var(--ink,#16141f);border:1px solid var(--line,#dcd5f2);border-radius:14px;padding:12px;box-shadow:0 12px 30px rgba(30,20,60,.18);font:14px/1.4 system-ui,sans-serif}
+      #bk-acct .pop[hidden]{display:none}
+      #bk-acct .pop p{margin:0 0 10px;color:var(--mut,#5f5a70);word-break:break-all}
+      #bk-acct .pop a,#bk-acct .pop button{display:block;width:100%;text-align:left;padding:9px 10px;border-radius:10px;border:0;background:transparent;color:inherit;font:inherit;text-decoration:none;cursor:pointer}
+      #bk-acct .pop a:hover,#bk-acct .pop button:hover{background:var(--pan,#ece7ff)}
+      #bk-acct .pop .out{color:#c0264f;font-weight:600}
+    </style>
+    <button type="button" aria-haspopup="true" aria-expanded="false" aria-label="Tu cuenta"></button>
+    <div class="pop" hidden role="menu">
+      <p></p>
+      <a href="privacidad.html" target="_blank" rel="noopener" role="menuitem">Privacidad</a>
+      <button type="button" class="out" role="menuitem">Cerrar sesión</button>
+    </div>`;
+    const email = session.user.email || '';
+    const btn = w.querySelector('button'), pop = w.querySelector('.pop');
+    btn.textContent = (email[0] || '?').toUpperCase();
+    pop.querySelector('p').textContent = email;
+    btn.addEventListener('click', e => { e.stopPropagation(); pop.hidden = !pop.hidden; btn.setAttribute('aria-expanded', String(!pop.hidden)) });
+    document.addEventListener('click', e => { if (!w.contains(e.target)) { pop.hidden = true; btn.setAttribute('aria-expanded', 'false') } });
+    pop.querySelector('.out').addEventListener('click', () => { if (confirm('¿Cerrar sesión en este aparato?')) sb.auth.signOut() });
+    // Se pone junto al botón del modo oscuro (arriba a la derecha).
+    const dk = document.getElementById('dkbtn');
+    if (dk && dk.parentElement) {
+      const tr = document.createElement('div'); tr.id = 'bk-tr';
+      dk.parentElement.insertBefore(tr, dk); tr.appendChild(w); tr.appendChild(dk);
+    } else host.appendChild(w);
+  }
 
   /* ---------- db: imita collection().doc().set/delete y onSnapshot ---------- */
   function makeCollection(uid) {
@@ -154,7 +194,13 @@
       onSnapshot(next, err) {
         const s = { next, err }; subs.add(s);
         if (loaded) emit();
-        else if (!channel) { listen(); loadAll().catch(e => { console.error(e); err && err(e) }) }
+        else if (!channel) {
+          listen();
+          // Sin conexión: no pasamos a "modo local" (se verían datos vacíos); reintentamos hasta que vuelva.
+          const tryLoad = () => loadAll().catch(e => { console.warn('Sin conexión con los datos, reintento…', e); setTimeout(tryLoad, 5000) });
+          tryLoad();
+          addEventListener('online', () => { if (!loaded) tryLoad() });
+        }
         return () => subs.delete(s);
       },
     };
@@ -313,7 +359,7 @@
   window.claude = {
     async use(name) {
       switch (name) {
-        case 'db': { const s = await needSession(); if (!s) return null; await swReady(); return db }
+        case 'db': { const s = await needSession(); if (!s) return null; await swReady(); accountButton(); return db }
         case 'user': { const s = await needSession(); return s ? { id: async () => s.user.id, email: async () => s.user.email, signOut: () => sb.auth.signOut() } : null }
         case 'assets': return (await needSession()) ? assets : null;
         case 'downloads': return downloads;

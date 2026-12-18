@@ -10,6 +10,9 @@ App de estudio: apuntes, calendario, agenda, chat con IA, dosier PDF, mapas ment
 | `config.js` | Aquí van la dirección y la clave pública de Supabase. |
 | `sw.js` | Service Worker: trae tus fotos y PDFs de Supabase con tu sesión. |
 | `supabase/schema.sql` | Crea la base de datos, las reglas de seguridad y el contador del límite diario de la IA. |
+| `manifest.webmanifest`, `icons/` | Nombre, colores e iconos para instalar la app en el móvil o el ordenador. |
+| `privacidad.html` | Política de privacidad (**borrador**: revisar y rellenar antes de publicar). |
+| `vercel.json` | Ajustes para publicar en Vercel. |
 | `supabase/functions/ai/` | Servidor de la IA: guarda la clave de Anthropic, comprueba el límite diario y manda las respuestas poco a poco. |
 
 Si `config.js` no está rellenado, la app funciona igual, pero guarda los datos solo en ese navegador (sin cuentas).
@@ -53,17 +56,32 @@ y el máximo por persona y día (400.000 puntos) son unos 1,60 $.
 Con `AI_MODEL=claude-haiku-5-5` (0,10 $ / 0,50 $ por millón) sale unas 40 veces más barato, aunque responde peor.
 Un dosier PDF o un mapa mental hacen varias peticiones seguidas, así que gastan más.
 
+## Paso 4 · Publicar la web (lo hace un adulto)
+1. Rellena `config.js` (paso 2) y revisa `privacidad.html`: pon el responsable, el correo de contacto y la fecha, y borra el aviso amarillo.
+2. Crea una cuenta en https://vercel.com entrando con GitHub.
+3. **Add New → Project** → elige el proyecto `baluki-studio` → **Deploy** (no hace falta cambiar nada: es una web sin compilar).
+4. Copia la dirección que te da Vercel (por ejemplo `https://baluki-studio.vercel.app`) y ponla en
+   Supabase → **Authentication → URL Configuration** → *Site URL*.
+5. Abre la dirección, entra y prueba: chat, subir una foto, cerrar sesión…
+
+Cada vez que se suban cambios a GitHub, Vercel publica la nueva versión solo.
+
+### Instalar la app
+- **Android (Chrome):** ⋮ → *Instalar aplicación* (o *Añadir a pantalla de inicio*).
+- **iPhone / iPad (Safari):** Compartir → *Añadir a pantalla de inicio*.
+- **Ordenador (Chrome o Edge):** el icono de instalar en la barra de direcciones.
+
 ## Qué funciona ya en la versión web
 - Entrar con correo (enlace mágico) o Google.
 - Datos guardados en tu cuenta y sincronizados al momento entre aparatos.
 - Subir fotos, PDFs y diapositivas (cada persona solo ve los suyos).
 - Descargar PDFs y mapas.
 - Dictado con el micrófono del navegador (Chrome, Edge y Safari).
+- Se instala como app (icono propio, pantalla completa) y abre aunque no haya internet.
+- Botón de cuenta arriba a la derecha: ver tu correo, privacidad y cerrar sesión.
 - Chat con IA, fotos, tarjetas, examen, resúmenes, dosier y mapas (cuando el paso 3 esté conectado), con límite diario.
 
 ## Pendiente
 - Mostrar a cada persona cuánto le queda del límite diario.
-- Botón de "Cerrar sesión" en la app (de momento: `balukiSignOut()` en la consola).
-- Política de privacidad.
-- **Paso 4**: publicar la web (Vercel o Cloudflare) e instalarla como app.
+- Botón para borrar la cuenta y todos sus datos (de momento se pide por correo).
 - **Paso 5**: Play Store / App Store.
