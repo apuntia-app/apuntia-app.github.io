@@ -1596,7 +1596,7 @@ async function sendChat(){
   const opts={cache:false,signal:ctl.signal,onText:({text})=>{bub.classList.remove('wait');bub.textContent=text;msgs.scrollTop=msgs.scrollHeight}};
   if(imgs.length)opts.images=imgs;
   try{const r=await sample(input,opts);chatT.push({role:'assistant',content:r.text+(r.truncated?'\n(respuesta cortada)':''),...(chatMode==='lesson'&&/^\s*RESULTADO\s*$/m.test(r.text)?{done:1}:{})})}
-  catch(e){const msg={not_granted:'No tengo permiso para responder. Recarga la app y pulsa Permitir cuando te lo pregunte.',sampling_disabled:'El chat no está disponible en esta cuenta.',rate_limited:'Has llegado al límite de mensajes por ahora. Prueba dentro de un rato.',session_expired:'Tu sesión ha caducado: vuelve a iniciar sesión en claude.ai.',refused:'No puedo responder a eso. Prueba a preguntarlo de otra forma.',image_rejected:'No he podido leer la foto. Prueba con otra.',cancelled:''}[e.code];
+  catch(e){const msg={not_granted:'No tengo permiso para responder. Recarga la página.',network:'Se ha cortado la conexión. Vuelve a intentarlo.',sampling_disabled:'El chat no está disponible en esta cuenta.',rate_limited:'Has llegado al límite de mensajes por ahora. Prueba dentro de un rato.',session_expired:'Tu sesión ha caducado: recarga la página y vuelve a entrar.',refused:'No puedo responder a eso. Prueba a preguntarlo de otra forma.',image_rejected:'No he podido leer la foto. Prueba con otra.',cancelled:''}[e.code];
     const part=e.code==='refused'?'':(e.text||'');
     if(part||msg!=='')chatT.push({role:'assistant',content:(part?part+'\n\n':'')+(msg??'Algo ha fallado. Vuelve a intentarlo.')})}
   busy=false;document.getElementById('cstop').hidden=true;document.getElementById('csend').disabled=false;saveChat();drawMsgs();

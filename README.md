@@ -9,7 +9,8 @@ App de estudio: apuntes, calendario, agenda, chat con IA, dosier PDF, mapas ment
 | `shim.js` | El "puente": da a la app lo que antes le daba Claude (cuentas, datos, archivos, descargas y dictado), usando Supabase y el navegador. |
 | `config.js` | Aquí van la dirección y la clave pública de Supabase. |
 | `sw.js` | Service Worker: trae tus fotos y PDFs de Supabase con tu sesión. |
-| `supabase/schema.sql` | Crea la base de datos y las reglas de seguridad en Supabase. |
+| `supabase/schema.sql` | Crea la base de datos, las reglas de seguridad y el contador del límite diario de la IA. |
+| `supabase/functions/ai/` | Servidor de la IA: guarda la clave de Anthropic, comprueba el límite diario y manda las respuestas poco a poco. |
 
 Si `config.js` no está rellenado, la app funciona igual, pero guarda los datos solo en ese navegador (sin cuentas).
 
@@ -25,15 +26,43 @@ Si `config.js` no está rellenado, la app funciona igual, pero guarda los datos 
 
 Probar en el ordenador: en esta carpeta, `python3 -m http.server 8000` y abre http://localhost:8000
 
+## Paso 3 · Conectar la IA (lo hace un adulto)
+1. Crea una cuenta en https://console.anthropic.com, añade una tarjeta y **pon un límite de gasto mensual**
+   (Settings → Limits), por ejemplo 10 €. Así nunca se gasta más de eso.
+2. Crea una clave de API (Settings → API Keys). **No la pongas nunca en la app ni en GitHub.**
+3. En Supabase: **Edge Functions → Secrets** → añade `ANTHROPIC_API_KEY` con esa clave.
+4. Sube el servidor con la herramienta de Supabase (desde esta carpeta):
+   ```
+   npx supabase login
+   npx supabase link --project-ref TU-PROYECTO
+   npx supabase functions deploy ai
+   ```
+5. Si ya habías ejecutado `supabase/schema.sql`, vuelve a ejecutarlo entero (ahora incluye el contador de la IA).
+
+### Ajustes de la IA (opcionales, en Edge Functions → Secrets)
+| Nombre | Qué hace | Si no lo pones |
+|---|---|---|
+| `AI_MODEL` | Modelo de Claude | `claude-opus-5-5` (el mejor; 4 $ / 20 $ por millón de tokens) |
+| `AI_EFFORT` | Cuánto "piensa" (`low`, `medium`, `high`) | `low` |
+| `AI_DAILY_REQUESTS` | Peticiones a la IA al día por persona | `60` |
+| `AI_DAILY_POINTS` | Puntos al día por persona (tokens de entrada + 5 × tokens de salida) | `400000` |
+| `AI_MAX_TOKENS` | Largo máximo de cada respuesta | `16000` |
+
+**Cuánto cuesta (aprox.):** con `claude-opus-5-5`, una pregunta normal del chat cuesta unos 2-3 céntimos,
+y el máximo por persona y día (400.000 puntos) son unos 1,60 $.
+Con `AI_MODEL=claude-haiku-5-5` (0,10 $ / 0,50 $ por millón) sale unas 40 veces más barato, aunque responde peor.
+Un dosier PDF o un mapa mental hacen varias peticiones seguidas, así que gastan más.
+
 ## Qué funciona ya en la versión web
 - Entrar con correo (enlace mágico) o Google.
 - Datos guardados en tu cuenta y sincronizados al momento entre aparatos.
 - Subir fotos, PDFs y diapositivas (cada persona solo ve los suyos).
 - Descargar PDFs y mapas.
 - Dictado con el micrófono del navegador (Chrome, Edge y Safari).
+- Chat con IA, fotos, tarjetas, examen, resúmenes, dosier y mapas (cuando el paso 3 esté conectado), con límite diario.
 
 ## Pendiente
-- **Paso 3**: chat con IA, dosier, mapas mentales y tarjetas con IA (servidor con límite diario).
+- Mostrar a cada persona cuánto le queda del límite diario.
 - Botón de "Cerrar sesión" en la app (de momento: `balukiSignOut()` en la consola).
 - Política de privacidad.
 - **Paso 4**: publicar la web (Vercel o Cloudflare) e instalarla como app.

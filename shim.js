@@ -3,7 +3,7 @@
  * (window.claude.use('db'), 'user', 'assets', 'downloads', 'dictation'…).
  * Aquí damos esas mismas piezas, pero usando Supabase (cuentas y datos)
  * y el propio navegador (descargas y dictado). Así el código de la app no cambia.
- * La IA ('sample') llegará en el paso 3; de momento devuelve null.
+ * La IA ('sample') va por nuestro servidor (supabase/functions/ai), que guarda la clave de Anthropic.
  */
 (function () {
   if (window.claude) return; // dentro de Claude no hace falta el puente
@@ -248,6 +248,67 @@
   }
   const dictation = makeDictation();
 
+  /* ---------- sample: la IA, a través de nuestro servidor (supabase/functions/ai) ---------- */
+  const OK_IMG = /^image\/(jpeg|png|webp|gif)$/;
+  async function toB64(blob) {
+    if (!OK_IMG.test(blob.type || '')) { // otros formatos → JPEG
+      const bm = await createImageBitmap(blob), c = document.createElement('canvas');
+      c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0);
+      blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));
+    }
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    return { media_type: blob.type, data: btoa(bin) };
+  }
+  const fail = (code, text) => Object.assign(new Error(code), { code, text: text || '' });
+
+  async function sample(input, opts = {}) {
+    const messages = (typeof input === 'string' ? [{ role: 'user', content: input }] : input)
+      .map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content ?? '') }));
+    const images = opts.images?.length ? await Promise.all(opts.images.slice(0, 8).map(toB64)) : [];
+    let r;
+    try {
+      r = await fetch(CFG.supabaseUrl + '/functions/v1/ai', {
+        method: 'POST', signal: opts.signal,
+        headers: { 'content-type': 'application/json', apikey: CFG.supabaseAnonKey, authorization: 'Bearer ' + (session?.access_token || '') },
+        body: JSON.stringify({ messages, images }),
+      });
+    } catch (e) { throw fail(opts.signal?.aborted ? 'cancelled' : 'network') }
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      throw fail(r.status === 401 ? 'session_expired' : r.status === 429 ? 'rate_limited' : j.code || 'error');
+    }
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    let buf = '', text = '', stop = null;
+    try {
+      for (;;) {
+        const { value, done } = await rd.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n\n')) >= 0) {
+          const line = buf.slice(0, i); buf = buf.slice(i + 2);
+          if (!line.startsWith('data: ')) continue;
+          const ev = JSON.parse(line.slice(6));
+          if (ev.t) { text += ev.t; opts.onText?.({ text }) }
+          if (ev.error) throw fail(ev.error === 'image_rejected_or_bad' ? (images.length ? 'image_rejected' : 'error') : ev.error, text);
+          if (ev.done) stop = ev.stop;
+        }
+      }
+    } catch (e) { if (e.code) throw e; throw fail(opts.signal?.aborted ? 'cancelled' : 'network', text) }
+    if (stop === 'refusal') throw fail('refused', text);
+    if (!stop) throw fail('network', text);
+    return { text, truncated: stop === 'max_tokens' };
+  }
+  sample.json = async (prompt, opts = {}) => {
+    const r = await sample(String(prompt) + '\n\nResponde SOLO con JSON válido: sin texto antes ni después y sin bloques de código.', opts);
+    const t = r.text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+    try { return JSON.parse(t) } catch (e) {
+      const m = t.match(/[\[{][\s\S]*[\]}]/); if (m) { try { return JSON.parse(m[0]) } catch (e2) {} }
+      throw fail('bad_json');
+    }
+  };
+  sample.limits = async () => ({ images: { maxCount: 8 } });
+
   /* ---------- window.claude ---------- */
   window.claude = {
     async use(name) {
@@ -257,7 +318,7 @@
         case 'assets': return (await needSession()) ? assets : null;
         case 'downloads': return downloads;
         case 'dictation': return dictation;
-        case 'sample': return null; // paso 3: el chat con IA
+        case 'sample': return (await needSession()) ? sample : null;
         default: return null;
       }
     },

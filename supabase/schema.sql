@@ -51,3 +51,25 @@ create policy "files: subir los míos" on storage.objects
 drop policy if exists "files: borrar los míos" on storage.objects;
 create policy "files: borrar los míos" on storage.objects
   for delete using (bucket_id = 'files' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- 3) Límite diario de la IA (lo usa el servidor "ai"; cada persona solo puede ver el suyo).
+create table if not exists public.ai_usage (
+  user_id  uuid not null references auth.users(id) on delete cascade,
+  day      date not null,
+  requests int not null default 0,
+  tokens   bigint not null default 0,
+  primary key (user_id, day)
+);
+alter table public.ai_usage enable row level security;
+drop policy if exists "ai_usage: ver el mío" on public.ai_usage;
+create policy "ai_usage: ver el mío" on public.ai_usage for select using (auth.uid() = user_id);
+
+create or replace function public.ai_add_usage(p_user uuid, p_day date, p_requests int, p_tokens bigint)
+returns void language sql security definer set search_path = public as $$
+  insert into public.ai_usage (user_id, day, requests, tokens) values (p_user, p_day, p_requests, p_tokens)
+  on conflict (user_id, day) do update
+    set requests = ai_usage.requests + excluded.requests, tokens = ai_usage.tokens + excluded.tokens;
+$$;
+-- Solo el servidor (service_role) puede sumar uso; los usuarios no.
+revoke all on function public.ai_add_usage(uuid, date, int, bigint) from public, anon, authenticated;
+grant execute on function public.ai_add_usage(uuid, date, int, bigint) to service_role;
