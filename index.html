@@ -20,7 +20,7 @@
 <meta name="claude:search" content="Agenda de estudio personal con cuatro pestañas con iconos: asignaturas en tarjetas de colores con su icono, calendario con horario semanal y temporizador pomodoro, exámenes con cuenta atrás y un chat con Claude para preguntar dudas sobre un tema o un apunte, más tarjetas de repaso por tema, subrayado de apuntes y avisos cuando toca estudiar. Los apuntes (fotos, PDF y notas) se abren en pestañas agrupadas por asignatura con colores, como los grupos de pestañas de un navegador, y se pueden ver dos a la vez. Parecido a un study planner o una agenda escolar con modo focus.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:only light;background:var(--card);color:#16141f;--bg:#ffffff;--ink:#16141f;--mut:#5f5a70;--pan:#ece7ff;--line:#dcd5f2;--card:#ffffff;--acc:#ff3d8b;--accInk:#fff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
@@ -650,7 +650,7 @@ nav{background:color-mix(in srgb,var(--pan) 96%,transparent)}
 .brand .logo{width:clamp(46px,6vw,58px);height:clamp(46px,6vw,58px);border-radius:18px;flex:none;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--acc) 75%,var(--card)),var(--acc) 55%,color-mix(in srgb,var(--acc) 75%,#000));box-shadow:0 10px 24px -10px var(--acc),inset 0 1px 0 rgba(255,255,255,.35);transform:rotate(-6deg);transition:transform .4s var(--ease)}
 .brand:hover .logo{transform:rotate(0) scale(1.05)}
 .brand .logo svg{width:62%;height:62%}
-.brand .bn span{font-weight:500;color:color-mix(in srgb,var(--ink) 55%,var(--acc))}
+.brand .bn span{font-weight:500;color:color-mix(in srgb,var(--ink) 55%,var(--acc))}.bn{font-family:'Baloo 2',Lexend,system-ui,sans-serif;font-size:1.22em;font-weight:800;letter-spacing:-.02em;line-height:1}.bn b{font-weight:800;color:var(--acc)}.bn i{font-style:normal;color:#facc15}
 .hello{display:inline-flex;width:fit-content;background:rgba(255,255,255,.65);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:999px;padding:5px 14px;min-height:0;margin-bottom:14px;box-shadow:0 1px 2px rgba(20,20,40,.05);color:var(--ink)}
 #sub{font-size:clamp(15px,1.8vw,17px);margin-top:6px;max-width:60ch}
 #today{margin-bottom:26px}
@@ -815,7 +815,7 @@ body.inner #dkbtn{top:-2px;min-height:34px;padding:4px 10px}
 </head>
 <body>
 <header class="band"><div class="deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="wrap">
-<div class="hrow"><button id="dkbtn" type="button" data-a="dark" aria-label="Cambiar entre modo claro y oscuro"></button><div><p class="hello" id="hello"></p><h1 class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5c-2.2-1.6-5.2-2.1-8-1.6v13.2c2.8-.5 5.8 0 8 1.6 2.2-1.6 5.2-2.1 8-1.6V4.9c-2.8-.5-5.8 0-8 1.6z"/><path d="M12 6.5v13.2"/><path d="M17.2 1.8l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" fill="currentColor" stroke-width="1"/></svg></span><span class="bn">Apuntia <span>Studio</span></span></h1>
+<div class="hrow"><button id="dkbtn" type="button" data-a="dark" aria-label="Cambiar entre modo claro y oscuro"></button><div><p class="hello" id="hello"></p><h1 class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5c-2.2-1.6-5.2-2.1-8-1.6v13.2c2.8-.5 5.8 0 8 1.6 2.2-1.6 5.2-2.1 8-1.6V4.9c-2.8-.5-5.8 0-8 1.6z"/><path d="M12 6.5v13.2"/><path d="M17.2 1.8l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" fill="currentColor" stroke-width="1"/></svg></span><span class="bn" aria-label="Apuntia">apunt<b>ia</b><i>.</i></span></h1>
 <p id="sub">Tus asignaturas, tu horario y tus exámenes en un sitio.</p></div>
 </div>
 <div id="today" class="today"></div>
