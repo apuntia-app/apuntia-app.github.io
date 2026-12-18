@@ -1024,7 +1024,7 @@ function vSubj(){
   return strip()+`<div class="shead"><button class="sm" data-a="back">← Asignaturas</button><span class="dot" style="--c:${esc(s.color)};width:18px;height:18px"></span><h2>${esc(s.name)}</h2></div>${searchBox(s.id)}
   <div class="tool"><div><label for="tema">Tema (opcional)</label><input id="tema" list="temas" placeholder="Ej.: Tema 3 · Derivadas" value="${esc(st.tema||'')}"><datalist id="temas">${temas.map(t=>`<option value="${esc(t)}">`).join('')}</datalist></div>
   ${assets?`<label class="upl">Subir apuntes<input type="file" multiple data-up="${esc(s.id)}"></label>`:''}<button data-a="newnote">Escribir nota</button></div>
-  ${!assets&&st.mode!=='loading'?'<p class="small muted">Para subir archivos abre la app en claude.ai con tu sesión iniciada.</p>':''}
+  ${!assets&&st.mode!=='loading'?'<p class="small muted">Para subir archivos hace falta entrar con tu cuenta (cuando la app esté conectada).</p>':''}
   ${st.newNote?`<div class="card" style="margin-bottom:16px"><input id="nnt" placeholder="Título de la nota" style="width:100%;margin-bottom:8px" value="${esc(st.nd?.nnt||'')}"><textarea id="nnx" placeholder="Escribe aquí tus apuntes… o pulsa Dictar y habla">${esc(st.nd?.nnx||'')}</textarea><div class="row" style="margin-top:8px"><button class="pri" data-a="savenew">Guardar nota</button>${dictBtns('nnx')}<button data-a="cancelnew">Cancelar</button></div></div>`:''}
   ${ns.length?`<div class="row" style="justify-content:space-between"><span class="small muted">Mantén pulsado un apunte y arrástralo para ponerlo en el orden en que lo vas a estudiar</span><button class="sm" data-a="selall">${ns.every(n=>st.picks.has(n.id))?'Quitar selección':'Seleccionar todos'}</button></div><div class="nlist">${rows}</div>`:'<div class="empty">Todavía no hay apuntes. Sube fotos o PDF, o escribe una nota.</div>'}
   ${st.picks.size?`<div class="selbar"><b>${st.picks.size} seleccionado${st.picks.size>1?'s':''}</b><button class="pri" data-a="openpicks">Abrir en pestañas</button><span class="row" style="gap:6px"><input id="mvt" list="temas" placeholder="Tema" aria-label="Tema al que moverlos"><button data-a="move">Mover a tema</button></span><button class="ghost" style="color:inherit" data-a="clearpicks">Cancelar</button></div>`:''}
@@ -1531,7 +1531,7 @@ function chatSugs(){const s=sub(csub.value),n=chatCtx&&docs.get(chatCtx),t=chatT
 function drawMsgs(anim){
   msgs.innerHTML='';
   if(!chatT.length&&chatMode!=='ask'){const s=sub(csub.value),L=chatMode==='lesson';msgs.innerHTML=`<div class="sugs"><span class="cico" style="--c:${s?esc(s.color):'var(--acc)'}">${L?'🎤':'✍️'}</span><h3>${L?'Tómame la lección':'Corrígeme la respuesta'}</h3><p>${L?`Te haré preguntas de ${s?esc(chatTema?'«'+chatTema+'»':s.name):'la asignatura que elijas arriba'} una a una. Respondes con tus palabras (o con 🎤) y te digo si está bien y qué te falta. Al final, tu nota y lo que tienes que repasar.`:'Pega lo que escribirías en el examen (o mándalo en foto) y te pongo una nota orientativa: lo que está bien, lo que falta según tus apuntes, los errores y cómo quedaría mejor.'}</p>${L?(sample?'<button class="pri" data-cm2="lgo" type="button">▶︎ Empezar lección</button>':''):'<p class="small muted">Consejo: escribe la pregunta del examen en la primera línea.</p>'}</div>`;drawModes();return}
-  if(!chatT.length){const s=sub(csub.value),n=chatCtx&&docs.get(chatCtx);msgs.innerHTML=`<div class="sugs"><span class="cico" style="--c:${s?esc(s.color):'var(--acc)'}">${s?svg(icoOf(s)):svg('chat')}</span><h3>${s?'¿Qué duda tienes de '+esc(s.short||s.name)+'?':'¿En qué te ayudo hoy?'}</h3><p>${sample?(s?(n?'Leeré «'+esc(title(n))+'» antes de responderte.':chatTema?'Leeré tus apuntes del tema «'+esc(chatTema)+'» antes de responderte.':'Si quieres, elige en «Sobre» un tema o un apunte y lo leeré antes de responderte.'):'Elige arriba la asignatura y, si quieres, un tema o un apunte: lo leeré antes de responderte.'):'El chat funciona al abrir la app en claude.ai con tu sesión iniciada.'}</p>${sample?chatSugs().map(q=>`<button class="sm" data-a="sug" data-q="${esc(q)}">${esc(q)}</button>`).join(''):''}</div>`;return}
+  if(!chatT.length){const s=sub(csub.value),n=chatCtx&&docs.get(chatCtx);msgs.innerHTML=`<div class="sugs"><span class="cico" style="--c:${s?esc(s.color):'var(--acc)'}">${s?svg(icoOf(s)):svg('chat')}</span><h3>${s?'¿Qué duda tienes de '+esc(s.short||s.name)+'?':'¿En qué te ayudo hoy?'}</h3><p>${sample?(s?(n?'Leeré «'+esc(title(n))+'» antes de responderte.':chatTema?'Leeré tus apuntes del tema «'+esc(chatTema)+'» antes de responderte.':'Si quieres, elige en «Sobre» un tema o un apunte y lo leeré antes de responderte.'):'Elige arriba la asignatura y, si quieres, un tema o un apunte: lo leeré antes de responderte.'):'El chat funciona cuando la IA esté conectada.'}</p>${sample?chatSugs().map(q=>`<button class="sm" data-a="sug" data-q="${esc(q)}">${esc(q)}</button>`).join(''):''}</div>`;return}
   chatT.forEach((m,i)=>{const d=document.createElement('div');d.className='msg '+m.role+(anim&&i>=chatT.length-anim?' new':'');if(m.role==='assistant'){d.classList.add('fmt');d.innerHTML=noteBadge(m.content)+fmtMsg(m.content);if(/^\s*RESULTADO\s*$/m.test(m.content))d.classList.add('lres')}else d.textContent=m.content;
     if(m.role==='assistant'){const a=document.createElement('div');a.className='mact';[['big','Ampliar'],['cards','🃏 Tarjetas'],['note','Guardar como nota'],['copy','Copiar'],['say','Escuchar']].forEach(([k,t])=>{const b=document.createElement('button');b.type='button';b.dataset.ma=k;b.dataset.i=i;b.textContent=t;a.append(b)});d.append(a)}
     msgs.append(d)});
@@ -1577,7 +1577,7 @@ function chatSync(){if(st.mode==='loading')return;
     if(!msgs.querySelector('.chist'))drawMsgs()}}
 async function sendChat(){
   const q=cin.value.trim()||(pendImg?(chatMode==='fix'?(pendImg.length>1?'Corrígeme la respuesta de estas fotos.':'Corrígeme la respuesta de esta foto.'):pendImg.length>1?'Analiza estas fotos de mis apuntes: pásalas a texto y explícame lo importante.':'Analiza esta foto de mis apuntes: pásala a texto y explícame lo importante.'):'');if(!q||busy)return;
-  if(!sample){toast('El chat funciona al abrir la app en claude.ai.');return}
+  if(!sample){toast('El chat funciona cuando la IA esté conectada.');return}
   const s=sub(csub.value);let scope=null;
   if(s&&(chatAuto||(!chatCtx&&!chatTema))){const g=guessScope(q,s.id);if(g&&g.n){chatCtx=g.n.id;chatAuto=true;fillSob()}else if(g){if(chatAuto){chatCtx=null;chatAuto=false;fillSob()}scope=g}}
   const n=chatCtx&&docs.get(chatCtx),img=pendImg,tema=chatTema;
@@ -1747,7 +1747,7 @@ function drawCards(){
     <button data-cx="gocards"><b>🃏 Tarjetas</b><span>${c?`${c.cards.length} tarjetas · ${due?due+' para repasar hoy':'¡al día!'}`:'Pregunta y respuesta para memorizar'}</span></button>
     <button data-cx="goquiz"><b>📝 Examen de prueba</b><span>${qz?'Última nota: '+nota(qz.score)+' / 10':'Un test con nota que te dice qué repasar'}</span></button>
     <button data-cx="gosum"><b>📄 Resumen o esquema</b><span>${sm?'Ya tienes uno en el tema · puedes hacer otro':'Se guarda como una nota en el tema'}</span></button><button data-cx="gomap"><b>🗺️ Mapa mental</b><span>${mapOf(cs.sid,cs.t)?'Ya tienes uno · puedes hacer otro':'El tema de un vistazo, con ramas y palabras clave'}</span></button><button data-cx="godos" class="hdos"><b>📑 Dosier PDF</b><span>Apuntes bien estructurados en PDF, con tablas y párrafos para memorizar</span></button>${sample?'<button data-cx="chon"><b>💬 Preguntar dudas</b><span>Pregunta a Claude lo que no entiendas mientras estudias</span></button>':''}</div>
-    ${sample?'':'<p class="warn small">Claude funciona al abrir la app en claude.ai con tu sesión iniciada. Mientras tanto puedes escribir tus propias tarjetas.</p>'}`}
+    ${sample?'':'<p class="warn small">La IA funcionará cuando esté conectada. Mientras tanto puedes escribir tus propias tarjetas.</p>'}`}
   else if(cs.mode==='study'&&cs.q.length){const k=cs.q[0],f=cs.anim?cs.prev:cs.flip;
     body=`<div class="fcp"><i style="width:${cs.known/cs.total*100}%"></i></div><p class="small muted" style="margin:0">${cs.known} de ${cs.total} sabidas · quedan ${cs.q.length}<span class="lv ${lvl(k)}">${lvl(k)}</span></p>
     <div class="fc${f?' flip':''}" tabindex="0" data-cx="flip" style="--c:${esc(s.color)}" aria-label="Tarjeta, pulsa para darle la vuelta"><div class="fci"><div class="fcf q">${esc(k.q)}<small>Toca para ver la respuesta</small></div><div class="fcf a">${esc(k.a)}</div></div></div>
@@ -1766,7 +1766,7 @@ function drawCards(){
   else if(cs.mode==='qset')body=`<p class="muted" style="margin-top:0">Claude te pone un examen con tus apuntes de este tema. Al final te da la nota y te dice qué repasar.</p><p class="small muted">${pickSet()?'Solo uso los apuntes que has elegido al entrar en Estudiar.':sumOf(cs.sid,cs.t)?'Uso como guion el resumen del tema, así pregunto sobre todo el tema.':'Este tema aún no tiene resumen. Si creas uno antes, el examen pregunta sobre todo el tema.'}</p>
     <p class="small muted lbl">Número de preguntas</p><div class="pick n">${[5,10,15].map(v=>`<button data-cx="qn" data-v="${v}" aria-pressed="${cs.qn===v}">${v}</button>`).join('')}</div>
     <p class="small muted lbl">Tipo de preguntas</p><div class="pick n">${[['mix','Mezcla'],['test','Solo tipo test'],['corta','Respuesta corta']].map(([v,l])=>`<button data-cx="qt" data-v="${v}" aria-pressed="${cs.qtype===v}">${l}</button>`).join('')}</div>
-    <div class="row" style="margin-top:18px">${sample?'<button class="pri" data-cx="qgo">Empezar examen</button>':'<p class="warn small">El examen funciona al abrir la app en claude.ai con tu sesión iniciada.</p>'}</div>`;
+    <div class="row" style="margin-top:18px">${sample?'<button class="pri" data-cx="qgo">Empezar examen</button>':'<p class="warn small">El examen funciona cuando la IA esté conectada.</p>'}</div>`;
   else if(cs.mode==='qrun'){const z=cs.qz,it=z.items[z.i],an=z.ans[z.i];let op;
     if(it.tipo==='test')op=`<div class="qops">${it.ops.map((o,j)=>`<button data-cx="qa" data-v="${j}" class="${an?(cs.sim?(j===an.v?'pick':''):(j===it.ok?'good':j===an.v?'bad':'')):''}" ${an?'disabled':''}><i>${'ABCDEF'[j]}</i><span>${esc(o)}</span></button>`).join('')}</div>`;
     else if(it.tipo==='vf')op=`<div class="qops vf">${[[true,'Verdadero'],[false,'Falso']].map(([v,l])=>`<button data-cx="qa" data-v="${v}" class="${an?(cs.sim?(v===an.v?'pick':''):(v===it.ok?'good':v===an.v?'bad':'')):''}" ${an?'disabled':''}><span>${l}</span></button>`).join('')}</div>`;
@@ -1790,7 +1790,7 @@ function drawCards(){
   else if(cs.mode==='sum'){const T2={res:['Resumen','Texto corto y claro, por apartados.'],esq:['Esquema','Puntos y subpuntos, para ver la estructura de un vistazo.'],clave:['Ideas clave','Las 10 a 15 cosas que más pueden caer en el examen.']};
     body=`<p class="muted" style="margin-top:0">Claude lee tus apuntes de este tema y te lo prepara. Se guarda como una nota más del tema, para que la puedas subrayar.</p>
     <div class="pick n">${Object.entries(T2).map(([v,[l]])=>`<button data-cx="sumt" data-v="${v}" aria-pressed="${cs.sumt===v}">${l}</button>`).join('')}</div><p class="small muted">${T2[cs.sumt][1]}</p>${pickSet()?'<p class="small muted">Solo uso los apuntes que has elegido al entrar en Estudiar.</p>':''}
-    <div class="row" style="margin-top:14px">${sample?`<button class="pri" data-cx="sumgo">Crear ${T2[cs.sumt][0].toLowerCase()}</button>`:'<p class="warn small">Funciona al abrir la app en claude.ai con tu sesión iniciada.</p>'}</div>`}
+    <div class="row" style="margin-top:14px">${sample?`<button class="pri" data-cx="sumgo">Crear ${T2[cs.sumt][0].toLowerCase()}</button>`:'<p class="warn small">Funciona cuando la IA esté conectada.</p>'}</div>`}
   const back=cs.mode!==(cs.sim?'simset':cs.fin?'final':'hub')&&!cs.busy&&cs.mode!=='qrun'?`<button class="sm ghost" data-cx="hub" aria-label="Volver a Estudiar">‹</button>`:'';
   const op=ov.querySelector('.ovp'),sy=op?op.scrollTop:0,bk=[cs.mode,!!cs.busy,cs.mode==='qrun'&&cs.qz?cs.qz.i:''].join('|'),fk=bk+'|'+(cs.mode==='qrun'&&cs.qz&&cs.qz.ans[cs.qz.i]?1:0)+'|'+(cs.mode==='study'&&cs.q[0]?cs.q[0].q+cs.known+'/'+cs.q.length:''),sw=bk!==cs.bk,still=fk===cs.fk;cs.bk=bk;cs.fk=fk;
   const sci=ov.querySelector('#schin'),hadF=!!sci&&document.activeElement===sci;if(sci)cs.chIn=sci.value;
@@ -1806,7 +1806,7 @@ function gradeCard(k,ok){if(cs.seen.has(k.q))return;cs.seen.add(k.q);if(!ok)cs.f
   const cards=c.cards.map(x=>{if(x.q!==k.q)return x;const b=ok?Math.min(5,(x.b||0)+1):0;return {...x,b,d:ok?sod()+BOX[b]*DAY:Date.now()}});
   put(c.id,{...docs.get(c.id),cards})}
 async function genCards(){
-  if(!sample){cs.err='Las tarjetas con Claude funcionan al abrir la app en claude.ai.';drawCards();return}
+  if(!sample){cs.err='Las tarjetas con Claude funcionan cuando la IA esté conectada.';drawCards();return}
   cs.busy='Leyendo tus apuntes y preparando las tarjetas…';cs.err='';cs.info='';drawCards();
   const ids=pickSet();if(ids&&!ids.size){cs.busy='';cs.err='Elige al menos un apunte.';drawCards();return}const sm=!ids&&sumOf(cs.sid,cs.t);
   const m=sm?{txt:'### '+title(sm)+'\n'+sm.text.slice(0,60000),imgs:[],err:'',more:false}:await material(cs.sid,cs.t,ids);if(!cs)return;if(m.err){cs.busy='';cs.err=m.err;drawCards();return}
@@ -1823,7 +1823,7 @@ async function genCards(){
   if(cs){cs.busy='';drawCards()}
 }
 async function genQuiz(){
-  if(!sample){cs.err='El examen funciona al abrir la app en claude.ai.';drawCards();return}
+  if(!sample){cs.err='El examen funciona cuando la IA esté conectada.';drawCards();return}
   cs.busy='Leyendo tus apuntes y preparando el examen…';cs.err='';cs.info='';drawCards();
   const ids=pickSet();if(ids&&!ids.size){cs.busy='';cs.err='Elige al menos un apunte.';drawCards();return}const sm=!cs.fin&&!ids&&sumOf(cs.sid,cs.t);
   const m=sm?{txt:'### '+title(sm)+'\n'+sm.text.slice(0,60000),imgs:[],err:'',more:false}:await material(cs.sid,cs.fin?cs.temas||null:cs.t,ids);if(!cs)return;if(m.err){cs.busy='';cs.err=m.err;drawCards();return}
@@ -1951,7 +1951,7 @@ const DOS_SPEC=`Tipos de bloque (cada bloque es un objeto con "tipo"):
 Los textos admiten <b>, <i> y <br/>; escribe &amp; para el símbolo &. Nada de markdown ni asteriscos.`;
 const DOS_RULES=`Estilo: un dosier de texto bien redactado, con párrafos completos para memorizar y tablas limpias de apoyo, como una buena guía impresa; no lo conviertas en un póster de cajas. La información sale SOLO de los apuntes: no rellenes huecos de memoria; si algo hace falta y no está, añádelo solo si es imprescindible y márcalo con "(añadido, no está en tus apuntes)". Conserva todas las fechas, nombres, obras, cifras, definiciones, clasificaciones y ejemplos: resumir es quitar redundancia, no datos. Los esquemas acompañan a los párrafos, no los sustituyen: por defecto usa tabla; arbol para jerarquías, linea_tiempo para fechas, flujo para procesos y partes para partes consecutivas de una obra, como mucho uno por ficha. Dentro de un esquema van palabras clave y frases cortas (unas 12 palabras). No copies poemas ni fragmentos largos de obras; cita solo lo imprescindible. En español de España.`;
 async function genDos(){
-  if(!sample){cs.err='Funciona al abrir la app en claude.ai.';drawCards();return}
+  if(!sample){cs.err='Funciona cuando la IA esté conectada.';drawCards();return}
   const me=cs,ids=pickSet();if(ids&&!ids.size){cs.err='Elige al menos un apunte.';drawCards();return}
   const guion=(ov.querySelector('#dosg')?.value||'').trim().slice(0,6000);me.dosG=guion;
   me.busy=me.chatSrc?'Leyendo la conversación…':'Leyendo tus apuntes…';me.err='';me.info='';drawCards();
@@ -2009,13 +2009,13 @@ function dosBody(){const s=sub(cs.sid),tn=cs.t||'';
   <div class="dosadd"><label class="upl sm">📷 Añadir fotos o archivos<input type="file" multiple accept="image/*,.pdf,.docx,.pptx" data-up="${esc(cs.sid)}" data-tema="${esc(tn)}"></label><span class="small muted">Se guardan en el tema «${esc(tn||'Sin tema')}» y se usan en el dosier.</span></div>
   ${pickUI()||`<p class="small muted">${notesOf(cs.sid).filter(n=>!n.gen&&normT(n.tema)===normT(cs.t)).length} apuntes en este tema.</p>`}
   <label for="dosg" style="margin-top:10px">Guion o criterios del examen (opcional)</label><textarea id="dosg" rows="3" placeholder="Pega aquí el guion o lo que te ha dicho el profe que entra. Ej.: 1. Contexto · 2. Autor · 3. Comentario…">${esc(cs.dosG||'')}</textarea>
-  <div class="row" style="margin-top:14px">${sample?'<button class="pri" data-cx="dosgo">📑 Crear dosier PDF</button><span class="small muted">Tarda unos minutos.</span>':'<p class="warn small">Funciona al abrir la app en claude.ai con tu sesión iniciada.</p>'}</div>`}
+  <div class="row" style="margin-top:14px">${sample?'<button class="pri" data-cx="dosgo">📑 Crear dosier PDF</button><span class="small muted">Tarda unos minutos.</span>':'<p class="warn small">Funciona cuando la IA esté conectada.</p>'}</div>`}
 function dosOk(){const r=cs.dosRes;if(!r)return '';
   return `<div class="dosok"><div class="dosic">📑</div><h2>¡Dosier listo!</h2><p class="muted">${r.id?'Lo he guardado en tus apuntes del tema, junto a los demás. Puedes leerlo y subrayarlo en la app.':esc(r.upErr||'Descárgalo para guardarlo.')}</p>
   <div class="row" style="justify-content:center">${r.id?'<button class="pri" data-cx="dosopen">Abrir el dosier</button>':''}${dlNS?'<button data-cx="dosdl">⬇️ Descargar PDF</button>':''}<button class="ghost" data-cx="hub">Volver</button></div>
   ${r.avisos.length?`<div class="dosav"><b>Revisa esto:</b><ul>${r.avisos.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></div>`:''}</div>`}
 async function genSum(){
-  if(!sample){cs.err='Funciona al abrir la app en claude.ai.';drawCards();return}
+  if(!sample){cs.err='Funciona cuando la IA esté conectada.';drawCards();return}
   const L={res:'Resumen',esq:'Esquema',clave:'Ideas clave'}[cs.sumt];
   cs.busy='Leyendo tus apuntes…';cs.err='';cs.info='';drawCards();
   const ids=pickSet();if(ids&&!ids.size){cs.busy='';cs.err='Elige al menos un apunte.';drawCards();return}const P=await sumParts(cs.sid,cs.t,ids);if(!cs)return;
@@ -2052,7 +2052,7 @@ function chatPanel(){if(!cs.chOn)return '';const ms=cs.ch||[],z=cs.qz,an=cs.mode
   return `<section class="sch${cs.chAnim?' in':''}" aria-label="Preguntar dudas a Claude"><div class="row" style="justify-content:space-between"><b>Pregunta tus dudas</b><button class="sm ghost" data-cx="chx">Ocultar</button></div>
   <div class="schm" aria-live="polite">${ms.length?'':`<p class="small muted" style="margin:6px 0">Claude lee ${pickSet()?'los apuntes que has elegido':'tus apuntes del tema'} antes de responderte y sabe qué tarjeta o pregunta tienes delante.</p>`}${ms.map((m,i)=>{const nw=i>=(cs.chN||0)?' new':'';return m.role==='user'?`<p class="xu${nw}">${esc(m.content)}</p>`:`<div class="xa${nw}">${esc(m.content)}</div>`}).join('')}${cs.chBusy?`<div class="xa live${cs.chCur?'':' wait'}${cs.chLiveOn?'':' new'}">${cs.chCur?esc(cs.chCur):'Leyendo tus apuntes'}</div>`:''}</div>
   ${cs.chBusy?'<div class="row"><button class="sm" data-cx="chstop">Parar</button></div>':`<div class="row">${sug.map(([l,q])=>`<button class="sm" data-cx="chq" data-q="${esc(q)}">${l}</button>`).join('')}</div><form class="xf" data-sch><input id="schin" value="${esc(cs.chIn||'')}" placeholder="Escribe lo que no entiendes…" aria-label="Tu pregunta" autocomplete="off"><button class="pri sm">Enviar</button></form>`}</section>`}
-async function askStudy(q){if(!cs||cs.chBusy)return;if(!sample){cs.err='El chat funciona al abrir la app en claude.ai.';drawCards();return}
+async function askStudy(q){if(!cs||cs.chBusy)return;if(!sample){cs.err='El chat funciona cuando la IA esté conectada.';drawCards();return}
   const me=cs;me.ch=me.ch||[];me.ch.push({role:'user',content:q});const ii=ov.querySelector('#schin');if(ii)ii.value='';me.chIn='';me.chBusy=true;me.chCur='';me.err='';drawCards();
   me.chCtl=new AbortController();const s=sub(me.sid)||{name:''};
   try{if(!me.chMat){const ids=pickSet(),sm=!me.fin&&!ids&&sumOf(me.sid,me.t);me.chMat=sm?{txt:'### '+title(sm)+'\n'+sm.text.slice(0,60000),imgs:[]}:await material(me.sid,me.fin?me.temas||null:me.t,ids)}
@@ -2139,7 +2139,7 @@ const textOf=id=>list('note').find(x=>x.from===id);
 async function ocr(id){
   const n0=docs.get(id);if(!n0||ocrBusy.has(id))return;const n={id,...n0};
   const ex=textOf(id);if(ex){openTabs([ex.id]);return}
-  if(!sample||!canImg){toast('Pasar a texto funciona al abrir la app en claude.ai.');return}
+  if(!sample||!canImg){toast('Pasar a texto funciona cuando la IA esté conectada.');return}
   ocrBusy.add(id);rKey='';renderReader();
   try{const jobs=await imgJobs(n);if(!jobs.length)throw{code:'empty'};
     const lim=await sample.limits().catch(()=>null),per=Math.max(1,Math.min(lim?.images?.maxCount||1,4)),tot=Math.min(jobs.length,40),parts=[];
@@ -2259,7 +2259,7 @@ async function mmPng(svg){const img=new Image(),url=URL.createObjectURL(new Blob
     return await new Promise(ok=>c.toBlob(ok,'image/png'))}finally{URL.revokeObjectURL(url)}}
 async function mmDownload(tree,name,col){if(!dlNS){toast('Aquí no se puede descargar.');return}const svg=mmSvg(tree,col);let data=null;try{data=await mmPng(svg)}catch(e){}
   dlNS.save({filename:name+(data?'.png':'.svg'),data:data||svg}).then(r=>{if(r.status==='saved')toast('Mapa descargado.')},e=>{if(e?.code!=='declined')toast('No he podido descargar el mapa.',5000)})}
-async function genMap(){if(!sample){cs.err='Funciona al abrir la app en claude.ai.';drawCards();return}
+async function genMap(){if(!sample){cs.err='Funciona cuando la IA esté conectada.';drawCards();return}
   const me=cs,ids=pickSet();if(ids&&!ids.size){cs.err='Elige al menos un apunte.';drawCards();return}
   me.busy='Leyendo tus apuntes y dibujando el mapa…';me.err='';drawCards();
   const sm=!ids&&sumOf(me.sid,me.t),m=sm?{txt:'### '+title(sm)+'\n'+sm.text.slice(0,60000),imgs:[],err:''}:await material(me.sid,me.t,ids);if(cs!==me)return;
@@ -2274,7 +2274,7 @@ async function genMap(){if(!sample){cs.err='Funciona al abrir la app en claude.a
   if(cs===me){me.busy='';drawCards()}}
 function mapBody(){const ex=mapOf(cs.sid,cs.t);
   return `<p class="muted" style="margin-top:0">Claude lee tus apuntes del tema y te dibuja un <b>mapa mental</b>: el tema en el centro, las ideas principales como ramas y las palabras clave en las hojas. Se guarda en el tema y lo puedes descargar como imagen.</p>${pickUI()}
-  <div class="row" style="margin-top:14px">${sample?`<button class="pri" data-cx="mapgo">🗺️ ${ex?'Hacer otro mapa':'Crear mapa mental'}</button>`:'<p class="warn small">Funciona al abrir la app en claude.ai con tu sesión iniciada.</p>'}${ex?`<button data-cx="mapsee" data-id="${esc(ex.id)}">Ver el que ya tengo</button>`:''}</div>`}
+  <div class="row" style="margin-top:14px">${sample?`<button class="pri" data-cx="mapgo">🗺️ ${ex?'Hacer otro mapa':'Crear mapa mental'}</button>`:'<p class="warn small">Funciona cuando la IA esté conectada.</p>'}${ex?`<button data-cx="mapsee" data-id="${esc(ex.id)}">Ver el que ya tengo</button>`:''}</div>`}
 function mapOk(){const n=docs.get(cs.mapId);if(!n)return '<p class="muted">Guardando…</p>';const s=sub(cs.sid);
   return `<div class="mmbox"><button type="button" class="sm mmz" data-mmz>🔍 Ampliar</button><div class="mmwrap">${mmSvg(n.map,s.color)}</div></div><p class="small muted" style="margin:8px 0 0">Guardado en tus apuntes del tema. Con «Ampliar» lo ves más grande y puedes deslizar.</p>
   <div class="row" style="margin-top:12px"><button class="pri" data-cx="mapopen">Abrir en mis apuntes</button>${dlNS?'<button data-cx="mapdl">⬇️ Descargar imagen</button>':''}<button class="ghost" data-cx="mapgo">Hacer otro</button></div>`}
@@ -2427,7 +2427,7 @@ function simBody(){const last=list('quiz').filter(q=>q.exam===cs.exam&&q.sim).so
   ${last.length?`<p class="small">Tus simulacros anteriores: ${last.slice(0,5).map(q=>'<b>'+nota(q.score)+'</b>').join(' · ')}</p>`:''}
   <p class="small muted lbl">Número de preguntas</p><div class="pick n">${[10,15,20].map(v=>`<button data-cx="qn" data-v="${v}" aria-pressed="${cs.qn===v}">${v}</button>`).join('')}</div>
   <p class="small muted lbl">Tiempo</p><div class="pick n">${[20,30,45,60].map(v=>`<button data-cx="smin" data-v="${v}" aria-pressed="${cs.simMin===v}">${v} min</button>`).join('')}</div>
-  <div class="row" style="margin-top:18px">${sample?'<button class="pri" data-cx="qgo">Empezar simulacro</button>':'<p class="warn small">El simulacro funciona al abrir la app en claude.ai con tu sesión iniciada.</p>'}</div>`}
+  <div class="row" style="margin-top:18px">${sample?'<button class="pri" data-cx="qgo">Empezar simulacro</button>':'<p class="warn small">El simulacro funciona cuando la IA esté conectada.</p>'}</div>`}
 function simEnd(){if(!cs||!cs.qz)return;const z=cs.qz;z.items.forEach((it,i)=>{if(!z.ans[i])z.ans[i]={v:'',p:0}});cs.simEnd=0;finishQuiz()}
 setInterval(()=>{if(!cs||!cs.sim||cs.mode!=='qrun'||!cs.simEnd||cs.busy)return;const l=cs.simEnd-Date.now(),el=document.getElementById('simt');if(l<=0){toast('¡Se acabó el tiempo! Te corrijo el examen.');simEnd();return}if(el){el.textContent=mmss(l);el.closest('.simt').classList.toggle('low',l<120000)}},500);
 
@@ -2510,7 +2510,7 @@ function examsHome(){const tk=key(today()),up=list('exam').filter(e=>sub(e.subj)
 
 /* ---------- explícamelo fácil ---------- */
 const xpEl=document.createElement('div');xpEl.id='xp';xpEl.hidden=true;document.body.append(xpEl);let xs=null;
-function openExplain(text,nid,pos){const n=docs.get(nid);if(!n)return;if(!sample){toast('Explícamelo funciona al abrir la app en claude.ai.');return}
+function openExplain(text,nid,pos){const n=docs.get(nid);if(!n)return;if(!sample){toast('Explícamelo funciona cuando la IA esté conectada.');return}
   const full=String(n.text||''),ctx=full.slice(Math.max(0,pos-700),Math.min(full.length,pos+text.length+700));
   xs={text:text.slice(0,2500),ctx,nid,s:sub(n.subj),title:title(n),tema:n.tema||'',msgs:[],busy:false,cur:'',err:''};xpEl.hidden=false;askX('Explícame este trozo con palabras sencillas.')}
 function closeX(){xs?.ctl?.abort();xs=null;xpEl.hidden=true;xpEl.innerHTML=''}
@@ -2614,7 +2614,7 @@ function finBody(s){const e=docs.get(cs.exam)||{},n=e.date?diff(today(),parse(e.
     ${all.length?`<p class="small muted">${hard.length?`${hard.length} tarjeta${hard.length>1?'s':''} que todavía no dominas.`:'¡Ya dominas todas! Repasa unas cuantas para asegurarte.'}</p><div class="row"><button class="sm pri" data-cx="fcards">${(n=>`Repasar ${n} tarjeta${n>1?'s':''}`)(hard.length||Math.min(10,all.length))}</button></div>`
       :`<p class="small muted">No tienes tarjetas de ${cs.temas?'estos temas':'esta asignatura'}. Créalas desde «Estudiar» en cada tema.</p>`}</div></div>
   <div class="fstep"><span class="fn">3</span><div><b>Mini examen</b><p class="small muted">5 preguntas rápidas para ver cómo vas.</p>
-    <div class="row">${sample?'<button class="sm pri" data-cx="fquiz">Hacer mini examen</button>':'<span class="small muted">Funciona al abrir la app en claude.ai.</span>'}</div></div></div>
+    <div class="row">${sample?'<button class="sm pri" data-cx="fquiz">Hacer mini examen</button>':'<span class="small muted">Funciona cuando la IA esté conectada.</span>'}</div></div></div>
   <div class="fstep"><span class="fn">4</span><div><b>${n<=0?'Antes del examen':'Antes de dormir'}</b>
     ${items.map((t,i)=>`<label class="fchk"><input type="checkbox" data-fchk="${i}" ${ck.includes(i)?'checked':''}> ${esc(t)}</label>`).join('')}
     ${ck.length>=items.length?'<p class="okt">¡Lo tienes todo listo! Mucha suerte, Baluki 🍀</p>':''}</div></div>`}
