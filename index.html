@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="config.js"></script>
+<script src="shim.js"></script>
 <meta name="color-scheme" content="only light">
 <meta name="darkreader-lock">
 <title>Baluki Studio</title>
@@ -1027,9 +1029,9 @@ function paneHtml(id,i){
   let body;
   if(n.k==='note')body=st.edit===id?`<input id="et" value="${esc(n.title||'')}" style="width:100%;margin-bottom:8px"><textarea id="ex">${esc(n.text||'')}</textarea><div class="row" style="margin-top:8px"><button class="pri" data-a="saveedit" data-id="${esc(id)}">Guardar</button>${dictBtns('ex')}<button data-a="canceledit">Cancelar</button></div>`:n.map?`<div class="mmbox"><button type="button" class="sm mmz" data-mmz>🔍 Ampliar</button><div class="mmwrap">${mmSvg(n.map,sub(n.subj)?.color||'#2563eb')}</div></div><div class="row" style="margin-top:10px">${dlNS?`<button class="sm" data-a="mapdl" data-id="${esc(id)}">⬇️ Descargar imagen</button>`:''}</div><details style="margin-top:10px"><summary class="small muted">Ver como texto</summary><div class="txt" data-note="${esc(id)}">${hlHtml(n)}</div></details>`:`<div class="txt" data-note="${esc(id)}">${hlHtml(n)}</div><p class="small muted hlhint">Selecciona un trozo del texto para subrayarlo.</p>`;
   else if(n.k==='deck'){const sl=n.slides||[],i0=Math.min(st.slide[id]||0,Math.max(0,sl.length-1));
-    body=`<div class="deck" data-deck="${esc(id)}" tabindex="0" aria-label="Diapositivas, usa las flechas para pasar"><div class="stage"><img src="${'/_blob/'+encodeURIComponent(sl[i0]||'')}" alt="Diapositiva ${i0+1}"></div>
+    body=`<div class="deck" data-deck="${esc(id)}" tabindex="0" aria-label="Diapositivas, usa las flechas para pasar"><div class="stage"><img src="${'_blob/'+encodeURIComponent(sl[i0]||'')}" alt="Diapositiva ${i0+1}"></div>
     <div class="dctl"><button class="sm" data-a="dprev" data-id="${esc(id)}" aria-label="Diapositiva anterior">‹ Anterior</button><span class="dcount">${i0+1} / ${sl.length}</span><button class="sm" data-a="dnext" data-id="${esc(id)}" aria-label="Diapositiva siguiente">Siguiente ›</button><button class="sm ghost" data-a="dfull" data-id="${esc(id)}">Pantalla completa</button></div></div>`}
-  else{const u='/_blob/'+encodeURIComponent(n.aid);
+  else{const u='_blob/'+encodeURIComponent(n.aid);
     body=kind(n)==='Foto'?`<div class="imgw" data-id="${esc(id)}" data-n="1"><img src="${u}" alt="${esc(n.name)}"><canvas class="ink" aria-hidden="true"></canvas></div>`:kind(n)==='PDF'?`<div class="pdfv" data-pdf="${esc(n.aid)}" data-id="${esc(id)}"><p class="muted small pdfl">Cargando páginas…</p></div>`:`<p>Este tipo de archivo no se puede ver aquí.</p>`;
     body+=`<p class="small"><a href="${u}" target="_blank" rel="noopener">Abrir en una ventana nueva</a></p>`}
   const canInk=['Foto','PDF'].includes(kind(n))&&n.k==='file',inkOn=canInk&&ink.on&&ink.id===id;
@@ -1360,7 +1362,7 @@ const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 const pdfCache=new Map();
 async function getPdf(aid){
   if(!pdfCache.has(aid))pdfCache.set(aid,(async()=>{await loadScript(PDFJS+'pdf.min.js');const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
-    return L.getDocument({url:'/_blob/'+encodeURIComponent(aid)}).promise})().catch(e=>{pdfCache.delete(aid);throw e}));
+    return L.getDocument({url:'_blob/'+encodeURIComponent(aid)}).promise})().catch(e=>{pdfCache.delete(aid);throw e}));
   return pdfCache.get(aid)}
 const pdfIO=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){pdfIO.unobserve(en.target);drawPage(en.target)}}),{rootMargin:'600px 0px'});
 async function drawPage(pg){try{const doc=await getPdf(pg.dataset.aid),page=await doc.getPage(Number(pg.dataset.n)),v1=page.getViewport({scale:1});
@@ -1379,7 +1381,7 @@ async function mountPdfs(){
 function goSlide(id,d){
   const n=docs.get(id);if(!n)return;const sl=n.slides||[];const i=Math.max(0,Math.min(sl.length-1,(st.slide[id]||0)+d));
   if(i===(st.slide[id]||0))return;st.slide[id]=i;
-  document.querySelectorAll('[data-deck="'+CSS.escape(id)+'"]').forEach(dk=>{const old=dk.querySelector('img'),im=old.cloneNode();im.src='/_blob/'+encodeURIComponent(sl[i]);im.alt='Diapositiva '+(i+1);old.replaceWith(im);dk.querySelector('.dcount').textContent=(i+1)+' / '+sl.length});
+  document.querySelectorAll('[data-deck="'+CSS.escape(id)+'"]').forEach(dk=>{const old=dk.querySelector('img'),im=old.cloneNode();im.src='_blob/'+encodeURIComponent(sl[i]);im.alt='Diapositiva '+(i+1);old.replaceWith(im);dk.querySelector('.dcount').textContent=(i+1)+' / '+sl.length});
 }
 document.addEventListener('keydown',ev=>{const dk=ev.target.closest&&ev.target.closest('[data-deck]')||(document.fullscreenElement&&document.fullscreenElement.matches('[data-deck]')?document.fullscreenElement:null);
   if(!dk||!['ArrowRight','ArrowLeft',' ','PageDown','PageUp'].includes(ev.key))return;ev.preventDefault();goSlide(dk.dataset.deck,ev.key==='ArrowLeft'||ev.key==='PageUp'?-1:1)});
@@ -1693,7 +1695,7 @@ async function shrink(blob,max=1600){try{const bm=await createImageBitmap(blob),
   if(sc===1&&blob.size<1.5e6)return blob;const c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0,c.width,c.height);
   return await new Promise(r=>c.toBlob(b=>r(b||blob),'image/jpeg',.85))}catch(e){return blob}}
-async function blobOf(aid){const r=await fetch('/_blob/'+encodeURIComponent(aid));if(!r.ok)throw{code:'fetch'};return shrink(await r.blob())}
+async function blobOf(aid){const r=await fetch('_blob/'+encodeURIComponent(aid));if(!r.ok)throw{code:'fetch'};return shrink(await r.blob())}
 async function pdfPage(aid,n){const doc=await getPdf(aid),page=await doc.getPage(n),v1=page.getViewport({scale:1}),vp=page.getViewport({scale:Math.min(3,1600/Math.max(v1.width,v1.height))});
   const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
   await page.render({canvasContext:x,viewport:vp}).promise;return new Promise((r,j)=>c.toBlob(b=>b?r(b):j({code:'render'}),'image/jpeg',.85))}
