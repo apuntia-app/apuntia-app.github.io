@@ -3,7 +3,7 @@
  *    de Supabase Storage con la sesión de quien ha entrado (solo cada persona ve los suyos).
  * 2) Guarda una copia de la app para que abra rápido y aunque no haya internet.
  */
-const VERSION = 'v4';
+const VERSION = 'v5';
 const SHELL = ['./', 'index.html', 'shim.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.svg'];
 const CDN = /^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com)\//;
 let auth = null; // { url, key, token }
@@ -47,7 +47,8 @@ async function blob(id) {
 async function networkFirst(req) {
   const c = await caches.open('shell-' + VERSION);
   try {
-    const r = await fetch(req);
+    // no-cache: pregunta siempre al servidor si hay versión nueva (GitHub Pages guarda copias 10 min)
+    const r = await fetch(req, { cache: 'no-cache' });
     if (r.ok) c.put(req, r.clone());
     return r;
   } catch (e) {

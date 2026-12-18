@@ -234,7 +234,10 @@
     navigator.serviceWorker.controller.postMessage({ type: 'bk-auth', url: CFG.supabaseUrl, key: CFG.supabaseAnonKey, token: session?.access_token || null });
   }
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e));
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(e => console.warn('SW', e));
+    // Si llega una versión nueva de la app, recargar una vez para verla.
+    let hadCtrl = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl && !reloaded) { reloaded = true; location.reload() } hadCtrl = true });
     navigator.serviceWorker.addEventListener('controllerchange', tellSW);
     navigator.serviceWorker.addEventListener('message', e => {
       if (e.data?.type === 'bk-need-auth') {
