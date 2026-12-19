@@ -228,6 +228,38 @@
     async delete(id) { await sb.storage.from('files').remove([id]) },
   };
 
+  /* ---------- assets sin cuenta: archivos guardados en este navegador (IndexedDB) ---------- */
+  // Mientras la app no esté conectada a Supabase, los archivos se guardan solo en este aparato.
+  // El Service Worker los lee de aquí cuando la app pide _blob/local-...
+  function idb() {
+    return new Promise((ok, ko) => {
+      const r = indexedDB.open('apuntia-files', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('f');
+      r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
+    });
+  }
+  async function idbDo(mode, fn) {
+    const d = await idb();
+    return new Promise((ok, ko) => {
+      const tx = d.transaction('f', mode), req = fn(tx.objectStore('f'));
+      tx.oncomplete = () => { d.close(); ok(req?.result) };
+      tx.onerror = tx.onabort = () => { d.close(); ko(tx.error) };
+    });
+  }
+  const localAssets = {
+    local: true,
+    async upload(file) {
+      const ext = (file.name || '').match(/\.[a-z0-9]{1,6}$/i)?.[0]?.toLowerCase() || '';
+      const id = 'local-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + ext;
+      const type = file.type || 'application/octet-stream';
+      try { navigator.storage?.persist?.() } catch (e) {}
+      try { await idbDo('readwrite', st => st.put({ blob: new Blob([file], { type }), type }, id)) }
+      catch (e) { throw Object.assign(new Error(String(e?.message || e)), { code: /quota/i.test(String(e?.name) + e?.message) ? 'quota_exceeded' : 'upload' }) }
+      return { id, sizeBytes: file.size, contentType: type };
+    },
+    async delete(id) { await idbDo('readwrite', st => st.delete(id)) },
+  };
+
   /* ---------- Service Worker: sirve /_blob/<id> con tu sesión ---------- */
   function tellSW() {
     if (!navigator.serviceWorker?.controller) return;
@@ -364,7 +396,7 @@
       switch (name) {
         case 'db': { const s = await needSession(); if (!s) return null; await swReady(); accountButton(); return db }
         case 'user': { const s = await needSession(); return s ? { id: async () => s.user.id, email: async () => s.user.email, signOut: () => sb.auth.signOut() } : null }
-        case 'assets': return (await needSession()) ? assets : null;
+        case 'assets': { if (!configured) { await swReady(); return localAssets } return (await needSession()) ? assets : null }
         case 'downloads': return downloads;
         case 'dictation': return dictation;
         case 'sample': return (await needSession()) ? sample : null;

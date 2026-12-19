@@ -1032,7 +1032,7 @@ function vSubj(){
   return strip()+`<div class="shead"><button class="sm" data-a="back">← Asignaturas</button><span class="dot" style="--c:${esc(s.color)};width:18px;height:18px"></span><h2>${esc(s.name)}</h2></div>${searchBox(s.id)}
   <div class="tool"><div><label for="tema">Tema (opcional)</label><input id="tema" list="temas" placeholder="Ej.: Tema 3 · Derivadas" value="${esc(st.tema||'')}"><datalist id="temas">${temas.map(t=>`<option value="${esc(t)}">`).join('')}</datalist></div>
   ${assets?`<label class="upl">Subir apuntes<input type="file" multiple data-up="${esc(s.id)}"></label>`:''}<button data-a="newnote">Escribir nota</button></div>
-  ${!assets&&st.mode!=='loading'?'<p class="small muted">Para subir archivos hace falta entrar con tu cuenta (cuando la app esté conectada).</p>':''}
+  ${!assets&&st.mode!=='loading'?'<p class="small muted">Para subir archivos hace falta entrar con tu cuenta (cuando la app esté conectada).</p>':assets?.local?'<p class="small muted">📱 Tus archivos se guardan solo en este navegador. Si borras los datos del navegador, se pierden.</p>':''}
   ${st.newNote?`<div class="card" style="margin-bottom:16px"><input id="nnt" placeholder="Título de la nota" style="width:100%;margin-bottom:8px" value="${esc(st.nd?.nnt||'')}"><textarea id="nnx" placeholder="Escribe aquí tus apuntes… o pulsa Dictar y habla">${esc(st.nd?.nnx||'')}</textarea><div class="row" style="margin-top:8px"><button class="pri" data-a="savenew">Guardar nota</button>${dictBtns('nnx')}<button data-a="cancelnew">Cancelar</button></div></div>`:''}
   ${ns.length?`<div class="row" style="justify-content:space-between"><span class="small muted">Mantén pulsado un apunte y arrástralo para ponerlo en el orden en que lo vas a estudiar</span><button class="sm" data-a="selall">${ns.every(n=>st.picks.has(n.id))?'Quitar selección':'Seleccionar todos'}</button></div><div class="nlist">${rows}</div>`:'<div class="empty">Todavía no hay apuntes. Sube fotos o PDF, o escribe una nota.</div>'}
   ${st.picks.size?`<div class="selbar"><b>${st.picks.size} seleccionado${st.picks.size>1?'s':''}</b><button class="pri" data-a="openpicks">Abrir en pestañas</button><span class="row" style="gap:6px"><input id="mvt" list="temas" placeholder="Tema" aria-label="Tema al que moverlos"><button data-a="move">Mover a tema</button></span><button class="ghost" style="color:inherit" data-a="clearpicks">Cancelar</button></div>`:''}
@@ -2746,7 +2746,7 @@ function startLocal(){if(st.mode!=='loading')return;st.mode='local';ls.get('data
     const C=window.claude;if(!C?.use){clearTimeout(timer);startLocal();return}
     const [db,user]=await Promise.all([C.use('db'),C.use('user')]);
     const uid=user?await user.id():null;
-    if(!db||!uid){clearTimeout(timer);startLocal();return}
+    if(!db||!uid){clearTimeout(timer);startLocal();C.use('assets').then(x=>{if(x?.local){assets=x;render()}}).catch(()=>{});return}
     C.use('assets').then(x=>{assets=x;render()});
     col=db.collection('data/users/'+uid);
     col.onSnapshot(snap=>{if(!snap.metadata.fromCache)clearTimeout(timer);docs.clear();snap.docs.forEach(d=>docs.set(d.id,d.data()));if(st.mode==='loading')st.mode='db';render();try{chatSync()}catch(e){}},

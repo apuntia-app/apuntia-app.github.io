@@ -3,7 +3,7 @@
  *    de Supabase Storage con la sesión de quien ha entrado (solo cada persona ve los suyos).
  * 2) Guarda una copia de la app para que abra rápido y aunque no haya internet.
  */
-const VERSION = 'v6';
+const VERSION = 'v7';
 const SHELL = ['./', 'index.html', 'shim.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.svg'];
 const CDN = /^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com)\//;
 let auth = null; // { url, key, token }
@@ -31,7 +31,22 @@ async function askClient() {
   return null;
 }
 
+// Archivos guardados en este navegador (sin cuenta): están en IndexedDB.
+function localBlob(id) {
+  return new Promise(ok => {
+    const r = indexedDB.open('apuntia-files', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('f');
+    r.onerror = () => ok(new Response('No encontrado', { status: 404 }));
+    r.onsuccess = () => {
+      const d = r.result, g = d.transaction('f').objectStore('f').get(id);
+      g.onsuccess = () => { d.close(); const v = g.result; ok(v ? new Response(v.blob, { headers: { 'Content-Type': v.type || 'application/octet-stream' } }) : new Response('No encontrado', { status: 404 })) };
+      g.onerror = () => { d.close(); ok(new Response('No encontrado', { status: 404 })) };
+    };
+  });
+}
+
 async function blob(id) {
+  if (id.startsWith('local-')) return localBlob(id);
   if (!auth?.token) auth = await askClient();
   if (!auth?.token) return new Response('Sin sesión', { status: 401 });
   const get = () => fetch(auth.url + '/storage/v1/object/authenticated/files/' + id.split('/').map(encodeURIComponent).join('/'),
