@@ -747,7 +747,12 @@ form.flash{animation:flash 1.2s var(--ease)}
 @media(max-width:700px){.wpdays{grid-template-columns:repeat(7,82%);scroll-snap-type:x mandatory}.wpd{scroll-snap-align:start}}
 /* ===== resumen del día ===== */
 #dsum{position:fixed;inset:0;z-index:60;background:rgba(15,17,25,.45);display:grid;place-items:center;padding:16px;animation:fade .2s ease}
-#dsum[hidden]{display:none}
+#dsum[hidden],#welc[hidden]{display:none}
+#welc{position:fixed;inset:0;z-index:70;background:rgba(15,17,25,.55);display:grid;place-items:center;padding:16px;animation:fade .2s ease}
+#welc .wbox{width:min(460px,100%);max-height:90vh;overflow:auto;background:var(--card);border-radius:22px;padding:24px;box-shadow:var(--sh2)}
+#welc .wdev{background:color-mix(in srgb,#facc15 22%,var(--card));border:1px solid color-mix(in srgb,#facc15 55%,var(--line));border-radius:14px;padding:10px 12px;margin:12px 0 16px;font-size:14px;line-height:1.45}
+#welc label{display:block;font-weight:600;margin:12px 0 6px}#welc input,#welc select{width:100%;font-size:16px}
+#welc .wdots{display:flex;gap:6px;justify-content:center;margin-top:14px}#welc .wdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}#welc .wdots i.on{background:var(--acc)}
 #dsum .dsum{width:min(520px,100%);max-height:90vh;overflow:auto;background:var(--card);border-radius:22px;padding:22px;box-shadow:var(--sh2)}
 .dsr{display:flex;gap:12px;align-items:center;padding:10px 12px;margin-top:8px;border-radius:14px;background:var(--pan)}
 .dsr.x{background:color-mix(in srgb,var(--c) 12%,var(--card));border-left:4px solid var(--c)}
@@ -788,6 +793,7 @@ form.flash{animation:flash 1.2s var(--ease)}
 .hrow{position:relative}
 body.inner #dkbtn{top:-2px;min-height:34px;padding:4px 10px}
 @media(max-width:560px){#dkbtn span{display:none}#dkbtn{padding:6px 9px}.hrow .hello{max-width:calc(100% - 50px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media (max-width:380px){.hrow .hello{white-space:normal;border-radius:14px;line-height:1.35}}
 :root.dark{color-scheme:dark;background:var(--bg);color:#ecebf5;--ink:#ecebf5;--mut:#a5a3b8;--card:#1b1e29;--accInk:#0f1117;--sh:0 1px 2px rgba(0,0,0,.4),0 10px 30px -8px rgba(0,0,0,.5);--sh2:0 2px 4px rgba(0,0,0,.4),0 22px 44px -14px rgba(0,0,0,.6)}
 :root.dark .card,:root.dark .nrow,:root.dark .exc,:root.dark .now{box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 28px -14px rgba(0,0,0,.7)}
 :root.dark header{background:radial-gradient(60% 120% at 88% -10%,color-mix(in srgb,var(--acc) 26%,transparent) 0,transparent 60%),radial-gradient(40% 90% at 45% -30%,color-mix(in srgb,var(--d3,#ffb547) 14%,transparent) 0,transparent 65%),var(--pan)}
@@ -955,9 +961,11 @@ const FRASES=['Un poco cada día gana a mucho el último día.','Empieza por lo 
 function dkIcon(){const b=document.getElementById('dkbtn');if(!b)return;const m=ls.get('dark','light');b.dataset.m=m;b.innerHTML=(m==='dark'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>':m==='light'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>')+'<span>'+(m==='dark'?'Oscuro':m==='light'?'Claro':'Auto')+'</span>'}
 dkIcon();
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(ls.get('dark','light')!=='auto')return;document.documentElement.classList.toggle('dark',matchMedia('(prefers-color-scheme: dark)').matches);curTint='__';applyTheme('cielo');tint()});
-function hello(){if(document.activeElement?.id==='nmi')return;const h=new Date().getHours(),d=new Date(),nm='Baluki',el=document.getElementById('hello');
+const myName=()=>((docs.get('prefs')||{}).name||'').trim();
+const withName=(t,sep=', ')=>myName()?t+sep+myName():t;
+function hello(){if(document.activeElement?.id==='nmi')return;const h=new Date().getHours(),d=new Date(),nm=myName(),el=document.getElementById('hello');
   const g=(h<6?'Buenas noches':h<14?'Buenos días':h<21?'Buenas tardes':'Buenas noches');
-  el.innerHTML='';el.append((h<6||h>=21?'🌙 ':h<14?'☀️ ':'🌤️ ')+g+(nm?', '+nm:'')+' · '+['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()]+' '+d.getDate()+' de '+['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][d.getMonth()]);
+  el.innerHTML='';el.append((h<6||h>=21?'🌙 ':h<14?'☀️ ':'🌤️ ')+g+(nm?', '+nm:'')+' · '+(matchMedia('(max-width:600px)').matches?['dom','lun','mar','mié','jue','vie','sáb'][d.getDay()]+'\u00a0'+d.getDate()+'\u00a0'+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()]:['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()]+' '+d.getDate()+' de '+['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][d.getMonth()]));
 }
 
 
@@ -1170,7 +1178,7 @@ function render(){
   const ovl=document.getElementById('ov');if(ovl&&!ovl.hidden&&!ovl.classList.contains('out')){st.pending=true;fbar();return}
   st.pending=false;tint();header();fbar();
   if(st.mode==='loading')return;
-  checkMedals();maybeDsum();
+  checkMedals();maybeWelcome();maybeDsum();
   moveInd();
   if(st.view==='chat'){app.innerHTML='';lastK='chat';renderReader();chatShow();return}
   app.innerHTML=st.view==='subj'?vSubj():st.view==='cal'?vCal():vExam();
@@ -1581,7 +1589,7 @@ async function sendChat(){
   const s=sub(csub.value);let scope=null;
   if(s&&(chatAuto||(!chatCtx&&!chatTema))){const g=guessScope(q,s.id);if(g&&g.n){chatCtx=g.n.id;chatAuto=true;fillSob()}else if(g){if(chatAuto){chatCtx=null;chatAuto=false;fillSob()}scope=g}}
   const n=chatCtx&&docs.get(chatCtx),img=pendImg,tema=chatTema;
-  let rules='Eres el profesor particular de un estudiante de secundaria o bachillerato en España, que te escribe mientras estudia. Responde en español, claro y bastante breve, con ejemplos sencillos. Si pide resolver un ejercicio, explica los pasos para que lo entienda. Si pide preguntas de examen, ponlas numeradas y deja las soluciones al final. Escribe en texto sencillo: párrafos cortos y listas con guiones, sin tablas, sin asteriscos ni almohadillas. Escribe las fórmulas en texto plano (x^2, raíz de 2, H2O).';
+  let rules='Eres el profesor particular de un estudiante de secundaria o bachillerato en España, que te escribe mientras estudia.'+((docs.get('prefs')||{}).curso?' Está en '+(docs.get('prefs')||{}).curso+'.':'')+(myName()?' Se llama '+myName()+'.':'')+' Responde en español, claro y bastante breve, con ejemplos sencillos. Si pide resolver un ejercicio, explica los pasos para que lo entienda. Si pide preguntas de examen, ponlas numeradas y deja las soluciones al final. Escribe en texto sencillo: párrafos cortos y listas con guiones, sin tablas, sin asteriscos ni almohadillas. Escribe las fórmulas en texto plano (x^2, raíz de 2, H2O).';
   if(s)rules+='\nAsignatura: '+s.name+'.';
   rules+=modeRules();
   if(s){const all=notesOf(s.id).filter(x=>!x.gen),inT=tema?all.filter(x=>normT(x.tema)===normT(tema)):all,gs=new Map();
@@ -2335,7 +2343,7 @@ function dsumHtml(){const tk=key(today()),tm=key(add(today(),1)),d=today(),rows=
     rows.push(`<div class="dsr"><span class="em">📚</span><span><b>Estudiar: ${Object.entries(bys).map(([k,m])=>fmtH(m)+' de '+esc(sub(k)?.short||'')).join(', ')}</b><small>${pl.slice(0,3).map(x=>esc(x.t)).join(' · ')}</small></span></div>`)}
   const tot=hw.length*30+(due?Math.max(5,Math.round(due*.6)):0)+pl.reduce((a,x)=>a+x.min,0);
   const h=new Date().getHours(),hi=h<14?'Buenos días':h<21?'Buenas tardes':'Buenas noches';
-  return `<div class="ovp in dsum" role="dialog" aria-modal="true" aria-label="Resumen de hoy"><p class="small muted" style="margin:0">${hi}, Baluki</p><h2 style="margin:2px 0 4px">📋 Tu día · ${esc(fmtD(d))}</h2>
+  return `<div class="ovp in dsum" role="dialog" aria-modal="true" aria-label="Resumen de hoy"><p class="small muted" style="margin:0">${esc(withName(hi))}</p><h2 style="margin:2px 0 4px">📋 Tu día · ${esc(fmtD(d))}</h2>
   ${rows.length?`<p class="muted" style="margin:0 0 12px">${tot?'En total, unas <b>'+fmtH(Math.round(tot/5)*5)+'</b> de trabajo.':'Esto es lo que tienes hoy.'}</p>${rows.join('')}`:'<p class="muted">Hoy no tienes nada apuntado. 🎉 Un repaso cortito y listo.</p>'}
   <div class="row" style="margin-top:16px"><button class="pri" data-ds="go">▶︎ Empezar</button><button data-ds="week">${wplan()?'Ver mi semana':'Planificar mi semana'}</button><button class="ghost" data-ds="x">Cerrar</button></div></div>`}
 const dsEl=document.createElement('div');dsEl.id='dsum';dsEl.hidden=true;document.body.append(dsEl);
@@ -2345,7 +2353,27 @@ dsEl.addEventListener('click',e=>{if(e.target===dsEl)return closeDsum();const b=
   if(a==='go')doSug(nowList()[0]);
   if(a==='week'){st.view='cal';keepUI();render();setTimeout(()=>document.getElementById('wplanz')?.scrollIntoView({behavior:'smooth'}),60)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dsEl.hidden)closeDsum()});
-function maybeDsum(){if(st.mode==='loading'||maybeDsum.done)return;maybeDsum.done=true;if(ls.get('dsum','')===key(today()))return;if(!subjects().length)return;setTimeout(()=>{if(!ov.hidden||!cbig.hidden)return;openDsum()},700)}
+const wEl=document.createElement('div');wEl.id='welc';wEl.hidden=true;document.body.append(wEl);let wStep=0;
+const CURSOS=['1.º ESO','2.º ESO','3.º ESO','4.º ESO','1.º Bachillerato','2.º Bachillerato','FP','Otro'];
+function drawWelcome(){const p=docs.get('prefs')||{},dots='<div class="wdots">'+[0,1].map(i=>'<i class="'+(i===wStep?'on':'')+'"></i>').join('')+'</div>';
+  wEl.innerHTML=wStep===0?`<div class="wbox" role="dialog" aria-modal="true" aria-label="Bienvenida"><div style="font-size:42px;line-height:1">👋</div><h2 style="margin:8px 0 4px">¡Hola! Bienvenido/a a <span style="color:var(--acc)">Apuntia</span></h2>
+  <p class="muted" style="margin:0">Tu app para organizar los estudios: asignaturas, apuntes, exámenes, calendario y tarjetas de repaso.</p>
+  <div class="wdev">🚧 <b>Estamos en fase de desarrollo.</b> La app todavía está creciendo: puede haber algún fallo y algunas cosas pueden cambiar.${aiOff?' Las funciones con IA (las que llevan 🔒) llegarán pronto.':''} ¡Gracias por probarla!</div>
+  <div class="row"><button class="pri" data-w="next" style="flex:1">Empezar →</button></div>${dots}</div>`
+  :`<div class="wbox" role="dialog" aria-modal="true" aria-label="Tus datos"><div style="font-size:42px;line-height:1">🙂</div><h2 style="margin:8px 0 4px">Cuéntanos un poco de ti</h2><p class="muted" style="margin:0">Así la app te saluda por tu nombre y te explica las cosas a tu nivel.</p>
+  <label for="wnm">¿Cómo te llamas?</label><input id="wnm" maxlength="30" placeholder="Tu nombre" autocomplete="given-name" value="${esc(p.name||'')}">
+  <label for="wcu">¿En qué curso estás? <span class="muted" style="font-weight:400">(opcional)</span></label><select id="wcu"><option value="">Prefiero no decirlo</option>${CURSOS.map(c=>`<option${p.curso===c?' selected':''}>${c}</option>`).join('')}</select>
+  <div class="row" style="margin-top:18px"><button class="ghost" data-w="back">← Atrás</button><button class="pri" data-w="save" style="flex:1">¡Listo!</button></div>${dots}</div>`;
+  if(wStep===1)setTimeout(()=>{const i=document.getElementById('wnm');if(i&&!matchMedia('(pointer:coarse)').matches)i.focus()},50)}
+function openWelcome(){wStep=0;drawWelcome();wEl.hidden=false}
+wEl.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const a=b.dataset.w;
+  if(a==='next'){wStep=1;drawWelcome()}else if(a==='back'){wStep=0;drawWelcome()}
+  else if(a==='save'){const n=(document.getElementById('wnm').value||'').trim().slice(0,30);if(!n){toast('Escribe tu nombre (o un apodo) 🙂');document.getElementById('wnm').focus();return}
+    const cu=document.getElementById('wcu').value;document.activeElement?.blur();put('prefs',{...(docs.get('prefs')||{}),k:'prefs',name:n,curso:cu,welcomed:true});wEl.hidden=true;wEl.innerHTML='';toast('¡Encantados, '+n+'! 🎉 Ya puedes empezar.',5000)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='wnm'){e.preventDefault();wEl.querySelector('[data-w=save]')?.click()}});
+function maybeWelcome(){if(st.mode==='loading'||maybeWelcome.done)return;maybeWelcome.done=true;const p=docs.get('prefs')||{};if(p.welcomed)return;
+  openWelcome()}
+function maybeDsum(){if(st.mode==='loading'||maybeDsum.done)return;if(!wEl.hidden)return;maybeDsum.done=true;if(ls.get('dsum','')===key(today()))return;if(!subjects().length)return;setTimeout(()=>{if(!ov.hidden||!cbig.hidden)return;openDsum()},700)}
 
 /* ---------- productividad: qué hago ahora, plan, deberes, simulacro ---------- */
 const planLabel=it=>it.t==='study'?(it.tema?'Estudiar «'+it.tema+'»':'Estudiar los apuntes'):it.t==='cards'?'Repasar «'+(it.tema||'todo')+'» con tarjetas':it.t==='sim'?'Simulacro de examen':'Repaso final';
@@ -2591,7 +2619,7 @@ function medals(){const ss=list('sess'),tot=ss.reduce((a,x)=>a+x.min,0),byDay={}
     ['n10','📚','Biblioteca','Ten 10 apuntes',nn,10]].map(([k,e,n,d,v,t])=>({k,e,n,d,v:Math.min(v,t),t,ok:v>=t}))}
 let medSeen=null,goalSeen=null;
 function checkMedals(){if(st.mode==='loading')return;const ms=medals(),got=ms.filter(m=>m.ok).map(m=>m.k),tk=key(today()),mt=list('sess').filter(x=>x.date===tk).reduce((a,x)=>a+x.min,0),reached=mt>=goalMin();
-  if(goalSeen===false&&reached){toast('🎯 ¡Has cumplido tu objetivo de hoy, Baluki!',6000);confetti()}
+  if(goalSeen===false&&reached){toast('🎯 ¡Has cumplido tu objetivo de hoy'+(myName()?', '+myName():'')+'!',6000);confetti()}
   medSeen=new Set(got);goalSeen=reached}
 function goalUI(){const g=goalMin(),tk=key(today()),mt=list('sess').filter(x=>x.date===tk).reduce((a,x)=>a+x.min,0),p=Math.min(1,mt/g);
   return `<div class="goal"><div class="row" style="justify-content:space-between;align-items:baseline"><b>Objetivo de hoy</b><span class="small muted">${fmtH(mt)} de ${fmtH(g)}${p>=1?' · ¡cumplido! 🎯':''}</span></div>
@@ -2621,7 +2649,7 @@ function finBody(s){const e=docs.get(cs.exam)||{},n=e.date?diff(today(),parse(e.
     <div class="row">${sample||aiOff?'<button class="sm pri" data-cx="fquiz">Hacer mini examen</button>':'<span class="small muted">Funciona cuando la IA esté conectada.</span>'}</div></div></div>
   <div class="fstep"><span class="fn">4</span><div><b>${n<=0?'Antes del examen':'Antes de dormir'}</b>
     ${items.map((t,i)=>`<label class="fchk"><input type="checkbox" data-fchk="${i}" ${ck.includes(i)?'checked':''}> ${esc(t)}</label>`).join('')}
-    ${ck.length>=items.length?'<p class="okt">¡Lo tienes todo listo! Mucha suerte, Baluki 🍀</p>':''}</div></div>`}
+    ${ck.length>=items.length?'<p class="okt">¡Lo tienes todo listo! Mucha suerte'+(myName()?', '+esc(myName()):'')+' 🍀</p>':''}</div></div>`}
 async function genFinIdeas(){
   const fi=document.getElementById('freq');if(fi)cs.freq=fi.value;const req=(cs.freq||'').trim(),prev=cs.fideas||'';
   cs.busy=prev?'Rehaciendo las ideas clave…':'Leyendo tus apuntes y sacando las ideas clave…';cs.err='';drawCards();
@@ -2697,7 +2725,7 @@ const remDone=new Set(ls.get('remdone',[]).filter(k=>k.endsWith(key(new Date()))
 function remindUI(){const p=docs.get('prefs')||{},on=p.remind!==false,bf=Number(p.before??5);
   return `<div class="rset small"><label class="row" style="color:var(--ink);gap:8px;font-size:15px"><input type="checkbox" id="remon" ${on?'checked':''}> Avisarme cuando me toque estudiar</label>${on?`<select id="rembf" aria-label="Cuándo avisar">${[0,5,10,15].map(v=>`<option value="${v}" ${v===bf?'selected':''}>${v?'También '+v+' min antes':'Solo al empezar'}</option>`).join('')}</select>`:''}<span class="muted">Funciona mientras tengas la app abierta.</span></div>`}
 function showRemind(z,pre){const s=sub(z.subj);if(!s)return;remEl.style.setProperty('--c',s.color);const dur=mins(z.end)-mins(z.start);
-  remEl.innerHTML=`<div class="rt"><b>${pre?'En '+pre+' min te toca '+esc(s.name):'¡Baluki, te toca '+esc(s.name)+'!'}</b><span>${esc(z.start)}–${esc(z.end)} · ${dur} min</span></div><button class="pri sm" data-rm="go" data-id="${esc(z.id)}">Empezar focus</button><button class="sm ghost" data-rm="x">Cerrar</button>`;
+  remEl.innerHTML=`<div class="rt"><b>${pre?'En '+pre+' min te toca '+esc(s.name):'¡'+(myName()?esc(myName())+', te':'Te')+' toca '+esc(s.name)+'!'}</b><span>${esc(z.start)}–${esc(z.end)} · ${dur} min</span></div><button class="pri sm" data-rm="go" data-id="${esc(z.id)}">Empezar focus</button><button class="sm ghost" data-rm="x">Cerrar</button>`;
   remEl.hidden=false;beep(pre?1:3);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
 function checkRemind(){if(st.mode==='loading')return;const p=docs.get('prefs')||{};if(p.remind===false)return;const bf=Number(p.before??5);
   const now=new Date(),nm=now.getHours()*60+now.getMinutes(),dk=key(now),twd=wd(now);
