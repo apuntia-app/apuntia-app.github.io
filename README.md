@@ -48,9 +48,9 @@ Los números están en `supabase/functions/ai/limits.ts`: se cambian ahí y se v
 
 | Al día | Gratis | Pro |
 |---|---|---|
-| Pizarras nuevas | 1 | 15 |
+| Pizarras nuevas | 1 (y hasta 2 más terminando lecciones) | 15 |
 | Preguntas en la pizarra | 5 | 80 |
-| Mensajes con Tinta | 10 | 150 |
+| Mensajes con Tinta | 30 (los 3 primeros con el modelo del Pro) | 150 |
 | Temas de La Travesía | 2 | 15 |
 | Tarjetas, exámenes, resúmenes, mapas y dosieres | 3 | 40 |
 | Pódcast, lección y corrector | 2 | 25 |
@@ -58,11 +58,12 @@ Los números están en `supabase/functions/ai/limits.ts`: se cambian ahí y se v
 | Apuntes pasados a texto | 5 | 60 |
 | Otras ayudas | 5 | 50 |
 | **Modelo** | Claude Haiku 5.5 | Claude Sonnet 5.6 |
-| **Tope de gasto al mes por persona** | 0,50 $ | 3,50 $ (desde 2,50 $ sigue con Haiku) |
+| **Tope de gasto al mes por persona** | 1 $ (desde 0,50 $, todo con Haiku) | 3,50 $ (desde 2,50 $, todo con Haiku) |
 
 - Los usos se renuevan a las 12 de la noche (hora de España) y el tope de gasto, el día 1.
 - El tope puede pasarse un poco: se mira antes de cada petición, no a mitad de una respuesta.
 - Si la IA falla sin responder nada, ese uso se devuelve.
+- La app avisa al servidor cuando se termina una lección. Alguien con conocimientos podría fingirlo, pero nunca pasaría de 2 pizarras extra al día.
 - Cada persona ve lo que le queda en su botón de cuenta → **Mi plan**.
 - Una persona podría abrir varias cuentas: por eso el límite de gasto del paso 3.1 sigue siendo imprescindible.
 
@@ -78,7 +79,7 @@ Para quitarlo: `delete from plans where user_id = (select id from auth.users whe
 | Nombre | Qué hace | Si no lo pones |
 |---|---|---|
 | `AI_MODEL_FREE` | Modelo del plan gratis | `claude-haiku-5-5` (0,10 $ / 0,50 $ por millón de tokens) |
-| `AI_MODEL_PRO` | Modelo del plan Pro | `claude-sonnet-5-6` (2 $ / 10 $ por millón de tokens) |
+| `AI_MODEL_PRO` | Modelo del plan Pro y de los primeros mensajes del gratis | `claude-sonnet-5-6` (2 $ / 10 $ por millón de tokens) |
 | `AI_EFFORT` | Cuánto "piensa" (`low`, `medium`, `high`) | `low` |
 | `AI_MAX_TOKENS` | Largo máximo de cada respuesta | `16000` |
 

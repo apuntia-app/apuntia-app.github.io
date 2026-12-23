@@ -37,6 +37,7 @@ const jsonRes = (status: number, body: unknown) =>
 
 type InMsg = { role: string; content: string };
 type InBody = { messages: InMsg[]; images?: { media_type: string; data: string }[]; kind?: string; more?: boolean };
+const EARN = "pizarra" as const; // lo que se gana al terminar una lección
 
 function validate(b: unknown): InBody | string {
   const x = b as InBody;
@@ -90,15 +91,27 @@ export function makeHandler(d: Deps) {
 
     const u = await d.state(uid);
     const plan: Plan = u.plan === "pro" ? "pro" : "gratis", P = PLANS[plan];
+    // Usos extra ganados hoy estudiando (se guardan como "earn:pizarra").
+    const maxOf = (k: Kind) => P.day[k] + Math.min(P.earn[k] ?? 0, u.used["earn:" + k] ?? 0);
+    const earnLeft = (k: Kind) => Math.max(0, (P.earn[k] ?? 0) - (u.used["earn:" + k] ?? 0));
     // GET: "¿cuánto me queda hoy?" (lo enseña la app en «Mi plan»).
     if (req.method === "GET") {
-      const uses = (Object.keys(KINDS) as Kind[]).map((k) => ({ kind: k, name: KINDS[k], max: P.day[k], used: Math.min(P.day[k], u.used[k] ?? 0) }));
+      const uses = (Object.keys(KINDS) as Kind[]).map((k) => ({ kind: k, name: KINDS[k], max: maxOf(k), used: Math.min(maxOf(k), u.used[k] ?? 0),
+        ...(P.good?.day[k] ? { good: { max: P.good.day[k], left: u.month_cost >= P.soft ? 0 : Math.max(0, P.good.day[k]! - (u.used["good:" + k] ?? 0)) } } : {}),
+        ...(P.earn[k] ? { earn: earnLeft(k) } : {}) }));
       return jsonRes(200, { plan, uses, stopped: u.month_cost >= P.hard ? "month" : u.points >= P.points ? "points" : null });
     }
 
     let body: InBody;
     try {
-      const v = validate(await req.json());
+      const raw = await req.json();
+      // Ha terminado una lección: gana un uso extra. Lo dice la app, así que lo que lo protege es el tope diario de P.earn.
+      if (raw && raw.earn === true) {
+        const left = earnLeft(EARN);
+        const got = left > 0 && u.month_cost < P.hard && await d.take(uid, "earn:" + EARN, P.earn[EARN] ?? 0, Number.MAX_SAFE_INTEGER) === "ok";
+        return jsonRes(200, { got, kind: EARN, left: got ? left - 1 : left });
+      }
+      const v = validate(raw);
       if (typeof v === "string") return jsonRes(400, { code: "bad_request", detail: v });
       body = v;
     } catch { return jsonRes(400, { code: "bad_request" }) }
@@ -108,12 +121,15 @@ export function makeHandler(d: Deps) {
     if (u.month_cost >= P.hard) return jsonRes(429, { code: "rate_limited", why: "month", plan });
     const kind: Kind = Object.hasOwn(KINDS, body.kind ?? "") ? body.kind as Kind : "extra";
     // "more" = sigue un uso ya contado; lleva su propio contador para que no sirva de truco.
-    const key = body.more === true ? "more" : kind, max = key === "more" ? P.more : P.day[kind];
+    const key = body.more === true ? "more" : kind, max = key === "more" ? P.more : maxOf(kind);
     const ok = await d.take(uid, key, max, P.points); // se cuenta antes de llamar a la IA
-    if (ok !== "ok") return jsonRes(429, { code: "rate_limited", why: ok, kind, name: KINDS[kind], max, plan });
+    if (ok !== "ok") return jsonRes(429, { code: "rate_limited", why: ok, kind, name: KINDS[kind], max, plan, earn: earnLeft(kind) });
 
     const best = d.env(plan === "pro" ? "AI_MODEL_PRO" : "AI_MODEL_FREE") ?? P.model;
-    const model = u.month_cost >= P.soft ? P.cheap : best;
+    // Los primeros usos del día, con el modelo bueno; después no se corta: sigue con el normal.
+    const goodMax = key !== "more" && u.month_cost < P.soft ? P.good?.day[kind] ?? 0 : 0;
+    const good = goodMax > 0 && await d.take(uid, "good:" + kind, goodMax, P.points) === "ok";
+    const model = u.month_cost >= P.soft ? P.cheap : good ? d.env("AI_MODEL_PRO") ?? P.good!.model : best;
     const effort = (d.env("AI_EFFORT") ?? "low") as "low" | "medium" | "high";
     const stream = d.anthropic.beta.messages.stream({
       model,
@@ -139,12 +155,12 @@ export function makeHandler(d: Deps) {
           const points = (us.input_tokens ?? 0) + (us.cache_creation_input_tokens ?? 0) + Math.ceil((us.cache_read_input_tokens ?? 0) / 10) + 5 * (us.output_tokens ?? 0);
           const used = fin.model ?? model; // si saltó la red de seguridad, contestó otro modelo
           await d.spend(uid, points, costOf(used, points, (us.input_tokens ?? 0) + (us.cache_creation_input_tokens ?? 0) + (us.cache_read_input_tokens ?? 0))).catch(() => {});
-          send({ done: true, stop: fin.stop_reason });
+          send({ done: true, stop: fin.stop_reason, ...(P.good?.day[kind] && key !== "more" ? { good } : {}) });
         } catch (e) {
           const st = (e as { status?: number }).status;
           const stop = closed || req.signal.aborted;
           // Si la IA ha fallado sin escribir nada, se devuelve el uso. Si se ha cortado a medias, se cuenta lo gastado.
-          if (!out && !stop) await d.giveBack(uid, key).catch(() => {});
+          if (!out && !stop) { await d.giveBack(uid, key).catch(() => {}); if (good) await d.giveBack(uid, "good:" + kind).catch(() => {}) }
           else { const pts = inGuess + 5 * Math.ceil(out / 3); await d.spend(uid, pts, costOf(model, pts, inGuess)).catch(() => {}) }
           send({ error: stop ? "cancelled" : st === 429 || st === 529 ? "busy" : st === 400 ? "image_rejected_or_bad" : "error" });
         } finally { try { ctl.close() } catch { /* */ } }

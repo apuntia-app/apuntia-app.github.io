@@ -156,6 +156,7 @@
       #bk-plan li>div:first-child{display:flex;justify-content:space-between;gap:12px;margin-bottom:5px}
       #bk-plan li span{flex:1;min-width:0}
       #bk-plan li b{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+      #bk-plan li small{display:block;margin-top:5px;font-size:13px;color:var(--mut,#5f5a70)}
       #bk-plan .bar{height:8px;border-radius:99px;background:var(--pan,#ece7ff);overflow:hidden}
       #bk-plan .bar i{display:block;height:100%;border-radius:99px;background:#7c5cf0}
       #bk-plan li.no{color:var(--mut,#5f5a70)}
@@ -175,7 +176,10 @@
       for (const u of j.uses) {
         const left = j.stopped ? 0 : Math.max(0, u.max - u.used), li = el('li', left ? '' : 'no'), row = el('div'), bar = el('div', 'bar'), i = el('i');
         row.append(el('span', '', u.name), el('b', '', left ? `quedan ${left} de ${u.max}` : j.stopped === 'month' ? 'hasta el día 1' : 'hasta mañana'));
-        i.style.width = 100 * left / u.max + '%'; bar.append(i); bar.setAttribute('aria-hidden', 'true'); li.append(row, bar); ul.append(li);
+        i.style.width = 100 * left / u.max + '%'; bar.append(i); bar.setAttribute('aria-hidden', 'true'); li.append(row, bar);
+        if (!j.stopped && left && u.good) li.append(el('small', '', u.good.left ? `${u.good.left} con la IA más lista; las demás, con la normal` : 'Ahora, con la IA normal. Mañana vuelves a tener la más lista'));
+        if (!j.stopped && u.earn) li.append(el('small', '', `🎁 Termina una lección y ganas otra (puedes ganar ${u.earn} más hoy)`));
+        ul.append(li);
       }
       body.replaceChildren(el('p', '', 'Lo que te queda hoy con la IA. Se renueva cada noche a las 12.'));
       if (j.stopped) body.append(el('p', 'warn', limitMsg({ plan: j.plan, why: j.stopped })));
@@ -393,7 +397,7 @@
   function limitMsg(j) {
     const plan = j.plan === 'pro' ? 'plan Pro' : 'plan gratis';
     if (j.why === 'month') return `Has llegado al máximo de IA de este mes en el ${plan}. El día 1 vuelves a tener. Todo lo que no usa IA sigue funcionando.`;
-    if (j.why === 'kind' && j.max && j.name) return `Por hoy ya no te quedan usos de «${j.name}» (${j.max} al día en el ${plan}). Mañana vuelves a tener.`;
+    if (j.why === 'kind' && j.max && j.name) return `Por hoy ya no te quedan usos de «${j.name}» (${j.max} hoy en el ${plan}). ${j.earn > 0 ? 'Termina una lección de La Travesía y ganas otro ahora mismo, o espera a mañana.' : 'Mañana vuelves a tener.'}`;
     return `Por hoy ya has usado toda la IA del ${plan}. Mañana vuelves a tener. Todo lo que no usa IA sigue funcionando.`;
   }
   async function sample(input, opts = {}) {
@@ -427,7 +431,7 @@
           if (ev.t) { text += ev.t; opts.onText?.({ text }) }
           if (ev.error === 'busy') throw Object.assign(fail('busy', text), { msg: 'Ahora mismo hay mucha gente usando la IA. Prueba otra vez en un minuto: este intento no te ha gastado ningún uso.' });
           if (ev.error) throw fail(ev.error === 'image_rejected_or_bad' ? (images.length ? 'image_rejected' : 'error') : ev.error, text);
-          if (ev.done) stop = ev.stop;
+          if (ev.done) { stop = ev.stop; if (ev.good === false) normalToast() }
         }
       }
     } catch (e) { if (e.code) throw e; throw fail(opts.signal?.aborted ? 'cancelled' : 'network', text) }
@@ -442,6 +446,22 @@
       const m = t.match(/[\[{][\s\S]*[\]}]/); if (m) { try { return JSON.parse(m[0]) } catch (e2) {} }
       throw fail('bad_json');
     }
+  };
+  // Aviso (una vez al día): se han acabado las respuestas con la IA más lista, pero se puede seguir.
+  function normalToast() {
+    const k = 'bk-normal', d = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+    try { if (localStorage.getItem(k) === d) return; localStorage.setItem(k, d) } catch (e) { return }
+    window.toast?.('Ya has usado tus respuestas de hoy con la IA más lista. Tinta te sigue contestando con la normal.', 7000);
+  }
+  // Al terminar una lección: gana un uso extra. Devuelve { got, left } o null si no se ha podido.
+  sample.earn = async () => {
+    try {
+      const r = await fetch(CFG.supabaseUrl + '/functions/v1/ai', {
+        method: 'POST', body: JSON.stringify({ earn: true }),
+        headers: { 'content-type': 'application/json', apikey: CFG.supabaseAnonKey, authorization: 'Bearer ' + (session?.access_token || '') },
+      });
+      return r.ok ? await r.json() : null;
+    } catch (e) { return null }
   };
   // sample.as('chat') = la misma IA, diciendo para qué se usa (cada tipo tiene su límite diario).
   sample.as = (kind, more) => {
