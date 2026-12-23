@@ -9,11 +9,11 @@ App de estudio: apuntes, calendario, agenda, chat con IA, dosier PDF, mapas ment
 | `shim.js` | El "puente": da a la app lo que antes le daba Claude (cuentas, datos, archivos, descargas y dictado), usando Supabase y el navegador. |
 | `config.js` | Aquí van la dirección y la clave pública de Supabase. |
 | `sw.js` | Service Worker: trae tus fotos y PDFs de Supabase con tu sesión. |
-| `supabase/schema.sql` | Crea la base de datos, las reglas de seguridad y el contador del límite diario de la IA. |
+| `supabase/schema.sql` | Crea la base de datos, las reglas de seguridad y los planes (gratis y Pro) y el contador de uso de la IA. |
 | `manifest.webmanifest`, `icons/` | Nombre, colores e iconos para instalar la app en el móvil o el ordenador. |
 | `privacidad.html` | Política de privacidad (**borrador**: revisar y rellenar antes de publicar). |
 | `vercel.json` | Ajustes para publicar en Vercel. |
-| `supabase/functions/ai/` | Servidor de la IA: guarda la clave de Anthropic, comprueba el límite diario y manda las respuestas poco a poco. |
+| `supabase/functions/ai/` | Servidor de la IA: guarda la clave de Anthropic, comprueba los límites de cada plan (`limits.ts`) y manda las respuestas poco a poco. |
 
 Si `config.js` no está rellenado, la app funciona igual, pero guarda los datos solo en ese navegador (sin cuentas).
 
@@ -40,21 +40,50 @@ Probar en el ordenador: en esta carpeta, `python3 -m http.server 8000` y abre ht
    npx supabase link --project-ref TU-PROYECTO
    npx supabase functions deploy ai
    ```
-5. Si ya habías ejecutado `supabase/schema.sql`, vuelve a ejecutarlo entero (ahora incluye el contador de la IA).
+5. Si ya habías ejecutado `supabase/schema.sql`, vuelve a ejecutarlo entero (ahora incluye los planes y el contador de la IA; no borra nada).
+
+### Plan gratis y plan Pro
+Todo lo que no usa IA es gratis y sin límite. La IA tiene límites, y los pone el servidor (no se pueden saltar desde la app).
+Los números están en `supabase/functions/ai/limits.ts`: se cambian ahí y se vuelve a subir con `npx supabase functions deploy ai`.
+
+| Al día | Gratis | Pro |
+|---|---|---|
+| Pizarras nuevas | 1 | 15 |
+| Preguntas en la pizarra | 5 | 80 |
+| Mensajes con Tinta | 10 | 150 |
+| Temas de La Travesía | 2 | 15 |
+| Tarjetas, exámenes, resúmenes, mapas y dosieres | 3 | 40 |
+| Pódcast, lección y corrector | 2 | 25 |
+| Ejercicios resueltos con foto | 2 | 30 |
+| Apuntes pasados a texto | 5 | 60 |
+| Otras ayudas | 5 | 50 |
+| **Modelo** | Claude Haiku 5.5 | Claude Sonnet 5.6 |
+| **Tope de gasto al mes por persona** | 0,50 $ | 3,50 $ (desde 2,50 $ sigue con Haiku) |
+
+- Los usos se renuevan a las 12 de la noche (hora de España) y el tope de gasto, el día 1.
+- El tope puede pasarse un poco: se mira antes de cada petición, no a mitad de una respuesta.
+- Si la IA falla sin responder nada, ese uso se devuelve.
+- Cada persona ve lo que le queda en su botón de cuenta → **Mi plan**.
+- Una persona podría abrir varias cuentas: por eso el límite de gasto del paso 3.1 sigue siendo imprescindible.
+
+**Dar el plan Pro a alguien** (todavía no hay pago dentro de la app). En Supabase → SQL Editor:
+```sql
+insert into plans (user_id, plan, until)
+select id, 'pro', now() + interval '1 month' from auth.users where email = 'CORREO'
+on conflict (user_id) do update set plan = 'pro', until = excluded.until;
+```
+Para quitarlo: `delete from plans where user_id = (select id from auth.users where email = 'CORREO');`
 
 ### Ajustes de la IA (opcionales, en Edge Functions → Secrets)
 | Nombre | Qué hace | Si no lo pones |
 |---|---|---|
-| `AI_MODEL` | Modelo de Claude | `claude-opus-5-5` (el mejor; 4 $ / 20 $ por millón de tokens) |
+| `AI_MODEL_FREE` | Modelo del plan gratis | `claude-haiku-5-5` (0,10 $ / 0,50 $ por millón de tokens) |
+| `AI_MODEL_PRO` | Modelo del plan Pro | `claude-sonnet-5-6` (2 $ / 10 $ por millón de tokens) |
 | `AI_EFFORT` | Cuánto "piensa" (`low`, `medium`, `high`) | `low` |
-| `AI_DAILY_REQUESTS` | Peticiones a la IA al día por persona | `60` |
-| `AI_DAILY_POINTS` | Puntos al día por persona (tokens de entrada + 5 × tokens de salida) | `400000` |
 | `AI_MAX_TOKENS` | Largo máximo de cada respuesta | `16000` |
 
-**Cuánto cuesta (aprox.):** con `claude-opus-5-5`, una pregunta normal del chat cuesta unos 2-3 céntimos,
-y el máximo por persona y día (400.000 puntos) son unos 1,60 $.
-Con `AI_MODEL=claude-haiku-5-5` (0,10 $ / 0,50 $ por millón) sale unas 40 veces más barato, aunque responde peor.
-Un dosier PDF o un mapa mental hacen varias peticiones seguidas, así que gastan más.
+**Cuánto cuesta (cálculo, sin medir todavía con uso real):** una pizarra con apuntes largos sale por unos 0,002 $ en el plan gratis
+y unos 0,05 $ en el Pro.
 
 ## Paso 4 · Publicar la web (lo hace un adulto)
 1. Rellena `config.js` (paso 2) y revisa `privacidad.html`: pon el responsable, el correo de contacto y la fecha, y borra el aviso amarillo.
@@ -81,10 +110,10 @@ Cada vez que se suban cambios a GitHub, Vercel publica la nueva versión solo.
 - Descargar PDFs y mapas.
 - Dictado con el micrófono del navegador (Chrome, Edge y Safari).
 - Se instala como app (icono propio, pantalla completa) y abre aunque no haya internet.
-- Botón de cuenta arriba a la derecha: ver tu correo, privacidad y cerrar sesión.
+- Botón de cuenta arriba a la derecha: ver tu correo, «Mi plan» (lo que te queda hoy de IA), privacidad y cerrar sesión.
 - Chat con IA, fotos, tarjetas, examen, resúmenes, dosier y mapas (cuando el paso 3 esté conectado), con límite diario.
 
 ## Pendiente
-- Mostrar a cada persona cuánto le queda del límite diario.
+- Pagar el plan Pro desde la app (de momento se da a mano).
 - Botón para borrar la cuenta y todos sus datos (de momento se pide por correo).
 - **Paso 5**: Play Store / App Store.

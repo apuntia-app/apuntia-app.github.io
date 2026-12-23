@@ -108,7 +108,7 @@
       #bk-tr #dkbtn{position:static}
       .hrow:has(#bk-tr) .hello{max-width:calc(100% - 96px)}
       #bk-acct{position:relative}
-      #bk-acct>button{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line,#dcd5f2);background:var(--card,#fff);color:var(--ink,#16141f);font:600 15px system-ui,sans-serif;cursor:pointer}
+      #bk-acct>button{box-sizing:border-box;flex:none;width:40px;height:40px;min-width:0;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--line,#dcd5f2);background:var(--card,#fff);color:var(--ink,#16141f);font:600 15px system-ui,sans-serif;cursor:pointer}
       #bk-acct .pop{position:absolute;right:0;top:46px;min-width:230px;background:var(--card,#fff);color:var(--ink,#16141f);border:1px solid var(--line,#dcd5f2);border-radius:14px;padding:12px;box-shadow:0 12px 30px rgba(30,20,60,.18);font:14px/1.4 system-ui,sans-serif}
       #bk-acct .pop[hidden]{display:none}
       #bk-acct .pop p{margin:0 0 10px;color:var(--mut,#5f5a70);word-break:break-all}
@@ -119,6 +119,7 @@
     <button type="button" aria-haspopup="true" aria-expanded="false" aria-label="Tu cuenta"></button>
     <div class="pop" hidden role="menu">
       <p></p>
+      <button type="button" class="plan" role="menuitem">Mi plan</button>
       <a href="privacidad.html" target="_blank" rel="noopener" role="menuitem">Privacidad</a>
       <button type="button" class="out" role="menuitem">Cerrar sesión</button>
     </div>`;
@@ -128,6 +129,7 @@
     pop.querySelector('p').textContent = email;
     btn.addEventListener('click', e => { e.stopPropagation(); pop.hidden = !pop.hidden; btn.setAttribute('aria-expanded', String(!pop.hidden)) });
     document.addEventListener('click', e => { if (!w.contains(e.target)) { pop.hidden = true; btn.setAttribute('aria-expanded', 'false') } });
+    pop.querySelector('.plan').addEventListener('click', () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); planDialog(btn) });
     pop.querySelector('.out').addEventListener('click', () => { if (confirm('¿Cerrar sesión en este aparato?')) sb.auth.signOut() });
     // Se pone junto al botón del modo oscuro (arriba a la derecha).
     const dk = document.getElementById('dkbtn');
@@ -135,6 +137,50 @@
       const tr = document.createElement('div'); tr.id = 'bk-tr';
       dk.parentElement.insertBefore(tr, dk); tr.appendChild(w); tr.appendChild(dk);
     } else host.appendChild(w);
+  }
+
+  /* ---------- «Mi plan»: qué te queda hoy de cada cosa ---------- */
+  async function planDialog(back) {
+    if (document.getElementById('bk-plan')) return;
+    const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e };
+    const d = el('dialog'); d.id = 'bk-plan'; d.setAttribute('aria-labelledby', 'bk-plan-h');
+    const css = el('style', '', `
+      #bk-plan{box-sizing:border-box;width:min(440px,calc(100vw - 28px));max-height:min(86dvh,720px);overflow:auto;margin:auto;padding:20px;border:0;border-radius:22px;background:var(--card,#fff);color:var(--ink,#16141f);font:15px/1.45 system-ui,sans-serif;box-shadow:0 24px 60px rgba(20,10,50,.35)}
+      #bk-plan::backdrop{background:rgba(20,12,45,.5)}
+      #bk-plan .hd{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+      #bk-plan h2{margin:0;font-size:21px;flex:1}
+      #bk-plan .tag{padding:4px 11px;border-radius:99px;font-weight:700;font-size:13px;background:var(--pan,#ece7ff);color:var(--ink,#16141f)}
+      #bk-plan .x{width:44px;height:44px;margin:-8px -10px -8px 0;border:0;background:transparent;color:inherit;font-size:20px;cursor:pointer;border-radius:50%}
+      #bk-plan p{margin:0 0 14px;color:var(--mut,#5f5a70)}
+      #bk-plan ul{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:12px}
+      #bk-plan li>div:first-child{display:flex;justify-content:space-between;gap:12px;margin-bottom:5px}
+      #bk-plan li span{flex:1;min-width:0}
+      #bk-plan li b{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+      #bk-plan .bar{height:8px;border-radius:99px;background:var(--pan,#ece7ff);overflow:hidden}
+      #bk-plan .bar i{display:block;height:100%;border-radius:99px;background:#7c5cf0}
+      #bk-plan li.no{color:var(--mut,#5f5a70)}
+      #bk-plan .warn{padding:10px 12px;border-radius:12px;background:var(--pan,#ece7ff);color:inherit}
+      #bk-plan .free{margin:0;font-size:14px}`);
+    const h = el('div', 'hd'), t = el('h2', '', 'Mi plan'), tag = el('span', 'tag'), x = el('button', 'x', '✕'); t.id = 'bk-plan-h'; tag.hidden = true; x.type = 'button'; x.setAttribute('aria-label', 'Cerrar');
+    h.append(t, tag, x);
+    const body = el('div'); body.append(el('p', '', 'Mirando lo que te queda…'));
+    d.append(css, h, body); document.body.append(d);
+    x.onclick = () => d.close(); d.addEventListener('click', e => { if (e.target === d) d.close() });
+    d.addEventListener('close', () => { d.remove(); back?.focus() }); d.showModal();
+    try {
+      const r = await fetch(CFG.supabaseUrl + '/functions/v1/ai', { headers: { apikey: CFG.supabaseAnonKey, authorization: 'Bearer ' + (session?.access_token || '') } });
+      if (!r.ok) throw 0;
+      const j = await r.json(), ul = el('ul');
+      tag.textContent = j.plan === 'pro' ? '⭐ Pro' : 'Gratis'; tag.hidden = false;
+      for (const u of j.uses) {
+        const left = j.stopped ? 0 : Math.max(0, u.max - u.used), li = el('li', left ? '' : 'no'), row = el('div'), bar = el('div', 'bar'), i = el('i');
+        row.append(el('span', '', u.name), el('b', '', left ? `quedan ${left} de ${u.max}` : j.stopped === 'month' ? 'hasta el día 1' : 'hasta mañana'));
+        i.style.width = 100 * left / u.max + '%'; bar.append(i); bar.setAttribute('aria-hidden', 'true'); li.append(row, bar); ul.append(li);
+      }
+      body.replaceChildren(el('p', '', 'Lo que te queda hoy con la IA. Se renueva cada noche a las 12.'));
+      if (j.stopped) body.append(el('p', 'warn', limitMsg({ plan: j.plan, why: j.stopped })));
+      body.append(ul, el('p', 'free', 'Todo lo que no usa IA no tiene límite: apuntes, calendario, agenda, repasar tarjetas, lecciones ya creadas, focus y tu isla.'));
+    } catch (e) { body.replaceChildren(el('p', '', 'No he podido mirar tu plan. Comprueba tu conexión y vuelve a probar.')) }
   }
 
   /* ---------- db: imita collection().doc().set/delete y onSnapshot ---------- */
@@ -343,6 +389,13 @@
   }
   const fail = (code, text) => Object.assign(new Error(code), { code, text: text || '' });
 
+  // Mensaje claro cuando se acaba lo del día (o del mes). Los límites los pone el servidor (functions/ai/limits.ts).
+  function limitMsg(j) {
+    const plan = j.plan === 'pro' ? 'plan Pro' : 'plan gratis';
+    if (j.why === 'month') return `Has llegado al máximo de IA de este mes en el ${plan}. El día 1 vuelves a tener. Todo lo que no usa IA sigue funcionando.`;
+    if (j.why === 'kind' && j.max && j.name) return `Por hoy ya no te quedan usos de «${j.name}» (${j.max} al día en el ${plan}). Mañana vuelves a tener.`;
+    return `Por hoy ya has usado toda la IA del ${plan}. Mañana vuelves a tener. Todo lo que no usa IA sigue funcionando.`;
+  }
   async function sample(input, opts = {}) {
     const messages = (typeof input === 'string' ? [{ role: 'user', content: input }] : input)
       .map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content ?? '') }));
@@ -352,12 +405,13 @@
       r = await fetch(CFG.supabaseUrl + '/functions/v1/ai', {
         method: 'POST', signal: opts.signal,
         headers: { 'content-type': 'application/json', apikey: CFG.supabaseAnonKey, authorization: 'Bearer ' + (session?.access_token || '') },
-        body: JSON.stringify({ messages, images }),
+        body: JSON.stringify({ messages, images, kind: opts.kind, more: opts.more || undefined }),
       });
     } catch (e) { throw fail(opts.signal?.aborted ? 'cancelled' : 'network') }
     if (!r.ok) {
       const j = await r.json().catch(() => ({}));
-      throw fail(r.status === 401 ? 'session_expired' : r.status === 429 ? 'rate_limited' : j.code || 'error');
+      if (r.status === 429) throw Object.assign(fail('rate_limited'), { msg: limitMsg(j), why: j.why });
+      throw fail(r.status === 401 ? 'session_expired' : j.code || 'error');
     }
     const rd = r.body.getReader(), dec = new TextDecoder();
     let buf = '', text = '', stop = null;
@@ -371,6 +425,7 @@
           if (!line.startsWith('data: ')) continue;
           const ev = JSON.parse(line.slice(6));
           if (ev.t) { text += ev.t; opts.onText?.({ text }) }
+          if (ev.error === 'busy') throw Object.assign(fail('busy', text), { msg: 'Ahora mismo hay mucha gente usando la IA. Prueba otra vez en un minuto: este intento no te ha gastado ningún uso.' });
           if (ev.error) throw fail(ev.error === 'image_rejected_or_bad' ? (images.length ? 'image_rejected' : 'error') : ev.error, text);
           if (ev.done) stop = ev.stop;
         }
@@ -387,6 +442,12 @@
       const m = t.match(/[\[{][\s\S]*[\]}]/); if (m) { try { return JSON.parse(m[0]) } catch (e2) {} }
       throw fail('bad_json');
     }
+  };
+  // sample.as('chat') = la misma IA, diciendo para qué se usa (cada tipo tiene su límite diario).
+  sample.as = (kind, more) => {
+    const f = (input, opts = {}) => sample(input, { ...opts, kind, more });
+    f.json = (prompt, opts = {}) => sample.json(prompt, { ...opts, kind, more });
+    return f;
   };
   sample.limits = async () => ({ images: { maxCount: 8 } });
 

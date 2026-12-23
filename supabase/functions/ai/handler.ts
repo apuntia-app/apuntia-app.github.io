@@ -1,14 +1,19 @@
 // Apuntia Studio · servidor de la IA (lógica). index.ts lo pone en marcha.
 // La app nunca ve la clave de Anthropic: solo este servidor la usa.
-import Anthropic from "npm:@anthropic-ai/sdk@1.22.0";
+import type Anthropic from "npm:@anthropic-ai/sdk@1.22.0";
+import { costOf, KINDS, type Kind, type Plan, PLANS } from "./limits.ts";
 
-export type Usage = { requests: number; tokens: number };
+// Lo que ha gastado una persona: usos de hoy por tipo, puntos de hoy y $ de este mes.
+export type State = { plan: string; used: Record<string, number>; points: number; month_cost: number };
 export type Deps = {
   anthropic: Anthropic;
   // Devuelve el id de usuario si el token de sesión es válido.
   userFromToken: (token: string) => Promise<string | null>;
-  getUsage: (uid: string) => Promise<Usage>;
-  addUsage: (uid: string, requests: number, tokens: number) => Promise<void>;
+  state: (uid: string) => Promise<State>;
+  // Cuenta un uso de golpe (sin que dos peticiones a la vez puedan saltarse el límite).
+  take: (uid: string, key: string, max: number, points: number) => Promise<"ok" | "kind" | "points">;
+  giveBack: (uid: string, key: string) => Promise<void>;
+  spend: (uid: string, points: number, cost: number) => Promise<void>;
   env: (k: string) => string | undefined;
 };
 
@@ -19,19 +24,19 @@ const SYSTEM =
   "Los usuarios pueden ser menores: mantén siempre un tono adecuado y no pidas datos personales.";
 
 // Modelos que admiten la red de seguridad de Anthropic ("fallbacks") si rechazan una petición.
-const FALLBACK_OK = /^claude-(opus-5-5|opus-5|sonnet-5-5|fable-5)/;
+const FALLBACK_OK = /^claude-(opus-5|sonnet-5-[56]|fable-5)/;
 const IMG_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 const jsonRes = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json" } });
 
 type InMsg = { role: string; content: string };
-type InBody = { messages: InMsg[]; images?: { media_type: string; data: string }[] };
+type InBody = { messages: InMsg[]; images?: { media_type: string; data: string }[]; kind?: string; more?: boolean };
 
 function validate(b: unknown): InBody | string {
   const x = b as InBody;
@@ -77,16 +82,19 @@ export function makeHandler(d: Deps) {
   const num = (k: string, def: number) => Number(d.env(k) ?? def) || def;
   return async (req: Request): Promise<Response> => {
     if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-    if (req.method !== "POST") return jsonRes(405, { code: "method" });
+    if (req.method !== "POST" && req.method !== "GET") return jsonRes(405, { code: "method" });
 
     const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
     const uid = token ? await d.userFromToken(token).catch(() => null) : null;
     if (!uid) return jsonRes(401, { code: "session_expired" });
 
-    // Límite diario por persona: número de peticiones y "puntos" (tokens; los de salida cuentan x5, como su precio).
-    const maxReq = num("AI_DAILY_REQUESTS", 60), maxTok = num("AI_DAILY_POINTS", 400_000);
-    const u = await d.getUsage(uid);
-    if (u.requests >= maxReq || u.tokens >= maxTok) return jsonRes(429, { code: "rate_limited" });
+    const u = await d.state(uid);
+    const plan: Plan = u.plan === "pro" ? "pro" : "gratis", P = PLANS[plan];
+    // GET: "¿cuánto me queda hoy?" (lo enseña la app en «Mi plan»).
+    if (req.method === "GET") {
+      const uses = (Object.keys(KINDS) as Kind[]).map((k) => ({ kind: k, name: KINDS[k], max: P.day[k], used: Math.min(P.day[k], u.used[k] ?? 0) }));
+      return jsonRes(200, { plan, uses, stopped: u.month_cost >= P.hard ? "month" : u.points >= P.points ? "points" : null });
+    }
 
     let body: InBody;
     try {
@@ -97,9 +105,15 @@ export function makeHandler(d: Deps) {
     const messages = buildMessages(body);
     if (!messages.length) return jsonRes(400, { code: "bad_request", detail: "empty" });
 
-    await d.addUsage(uid, 1, 0); // se cuenta antes, para que no se pueda saltar el límite con muchas a la vez
+    if (u.month_cost >= P.hard) return jsonRes(429, { code: "rate_limited", why: "month", plan });
+    const kind: Kind = Object.hasOwn(KINDS, body.kind ?? "") ? body.kind as Kind : "extra";
+    // "more" = sigue un uso ya contado; lleva su propio contador para que no sirva de truco.
+    const key = body.more === true ? "more" : kind, max = key === "more" ? P.more : P.day[kind];
+    const ok = await d.take(uid, key, max, P.points); // se cuenta antes de llamar a la IA
+    if (ok !== "ok") return jsonRes(429, { code: "rate_limited", why: ok, kind, name: KINDS[kind], max, plan });
 
-    const model = d.env("AI_MODEL") ?? "claude-opus-5-5";
+    const best = d.env(plan === "pro" ? "AI_MODEL_PRO" : "AI_MODEL_FREE") ?? P.model;
+    const model = u.month_cost >= P.soft ? P.cheap : best;
     const effort = (d.env("AI_EFFORT") ?? "low") as "low" | "medium" | "high";
     const stream = d.anthropic.beta.messages.stream({
       model,
@@ -111,23 +125,31 @@ export function makeHandler(d: Deps) {
       ...(FALLBACK_OK.test(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
     }, { signal: req.signal });
 
+    let closed = false;
+    let out = 0; // letras ya escritas, para calcular el gasto si se corta
+    const inGuess = Math.ceil(body.messages.reduce((a, m) => a + m.content.length, 0) / 3) + (body.images?.length ?? 0) * 1600;
     const enc = new TextEncoder();
     const sse = new ReadableStream<Uint8Array>({
       async start(ctl) {
         const send = (o: unknown) => { try { ctl.enqueue(enc.encode("data: " + JSON.stringify(o) + "\n\n")) } catch { /* cerrado */ } };
-        stream.on("text", (t: string) => send({ t }));
+        stream.on("text", (t: string) => { out += t.length; send({ t }) });
         try {
           const fin = await stream.finalMessage();
           const us = fin.usage;
           const points = (us.input_tokens ?? 0) + (us.cache_creation_input_tokens ?? 0) + Math.ceil((us.cache_read_input_tokens ?? 0) / 10) + 5 * (us.output_tokens ?? 0);
-          await d.addUsage(uid, 0, points).catch(() => {});
+          const used = fin.model ?? model; // si saltó la red de seguridad, contestó otro modelo
+          await d.spend(uid, points, costOf(used, points, (us.input_tokens ?? 0) + (us.cache_creation_input_tokens ?? 0) + (us.cache_read_input_tokens ?? 0))).catch(() => {});
           send({ done: true, stop: fin.stop_reason });
         } catch (e) {
           const st = (e as { status?: number }).status;
-          send({ error: req.signal.aborted ? "cancelled" : st === 429 || st === 529 ? "rate_limited" : st === 400 ? "image_rejected_or_bad" : "error" });
+          const stop = closed || req.signal.aborted;
+          // Si la IA ha fallado sin escribir nada, se devuelve el uso. Si se ha cortado a medias, se cuenta lo gastado.
+          if (!out && !stop) await d.giveBack(uid, key).catch(() => {});
+          else { const pts = inGuess + 5 * Math.ceil(out / 3); await d.spend(uid, pts, costOf(model, pts, inGuess)).catch(() => {}) }
+          send({ error: stop ? "cancelled" : st === 429 || st === 529 ? "busy" : st === 400 ? "image_rejected_or_bad" : "error" });
         } finally { try { ctl.close() } catch { /* */ } }
       },
-      cancel() { stream.abort() },
+      cancel() { closed = true; stream.abort() },
     });
     return new Response(sse, { headers: { ...CORS, "content-type": "text/event-stream", "cache-control": "no-cache" } });
   };
