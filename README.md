@@ -72,6 +72,9 @@ Cada vez que se suban cambios a GitHub, Vercel publica la nueva versión solo.
 - **Ordenador (Chrome o Edge):** el icono de instalar en la barra de direcciones.
 
 ## Qué funciona ya en la versión web
+- La Travesía (planes de examen y lecciones), El mundo de Tinta, Mis fallos, plan de la semana, horario y focus.
+- La pizarra de Tinta, el pódcast, «Tómame la lección», el corrector y el chat usan IA: salen con 🔒 hasta que se conecte
+  (pasos 2 y 3) y entonces se abren solos. La voz es la del propio aparato.
 - Entrar con correo (enlace mágico) o Google.
 - Datos guardados en tu cuenta y sincronizados al momento entre aparatos.
 - Subir fotos, PDFs y diapositivas (cada persona solo ve los suyos).
