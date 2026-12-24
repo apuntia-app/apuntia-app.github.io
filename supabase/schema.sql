@@ -29,6 +29,11 @@ drop policy if exists "docs: borrar los míos" on public.docs;
 create policy "docs: borrar los míos" on public.docs
   for delete using (auth.uid() = user_id);
 
+-- Supabase ya no da permiso a las tablas nuevas por su cuenta: hay que decirlo aquí.
+-- Solo quien ha entrado con su cuenta (y las reglas de arriba le dejan ver solo lo suyo).
+revoke all on public.docs from anon;
+grant select, insert, update, delete on public.docs to authenticated;
+
 -- Para que los cambios lleguen al momento a tus otros aparatos.
 alter table public.docs replica identity full;
 do $$ begin
@@ -61,7 +66,8 @@ create table if not exists public.plans (
 alter table public.plans enable row level security;
 drop policy if exists "plans: ver el mío" on public.plans;
 create policy "plans: ver el mío" on public.plans for select using (auth.uid() = user_id);
-revoke insert, update, delete, truncate on public.plans from anon, authenticated;
+revoke all on public.plans from anon, authenticated;
+grant select on public.plans to authenticated;
 
 -- 4) Uso de la IA por persona y día (los límites están en functions/ai/limits.ts).
 create table if not exists public.ai_usage (
@@ -76,7 +82,8 @@ alter table public.ai_usage add column if not exists cost numeric not null defau
 alter table public.ai_usage enable row level security;
 drop policy if exists "ai_usage: ver el mío" on public.ai_usage;
 create policy "ai_usage: ver el mío" on public.ai_usage for select using (auth.uid() = user_id);
-revoke insert, update, delete, truncate on public.ai_usage from anon, authenticated;
+revoke all on public.ai_usage from anon, authenticated;
+grant select on public.ai_usage to authenticated;
 drop function if exists public.ai_add_usage(uuid, date, int, bigint); -- versión antigua
 
 -- Plan, usos de hoy y gasto del mes.

@@ -18,14 +18,15 @@ App de estudio: apuntes, calendario, agenda, chat con IA, dosier PDF, mapas ment
 Si `config.js` no está rellenado, la app funciona igual, pero guarda los datos solo en ese navegador (sin cuentas).
 
 ## Paso 2 · Conectar Supabase (lo hace un adulto)
-1. Crea una cuenta gratis en https://supabase.com y un proyecto nuevo (región: Europa).
+1. Crea una cuenta gratis en https://supabase.com y un proyecto nuevo (región concreta de la Unión Europea, por ejemplo Fráncfort; no se puede cambiar después).
 2. En el proyecto: **SQL Editor → New query**, pega todo `supabase/schema.sql` y pulsa **Run**.
 3. **Authentication → Sign In / Providers**: deja activado **Email**.
-   (Opcional) Activa **Google** siguiendo la guía de Supabase.
-4. **Authentication → URL Configuration**: en *Site URL* pon la dirección donde estará la web
-   (y para probar en tu ordenador, añade `http://localhost:8000` en *Redirect URLs*).
-5. **Project Settings → API**: copia *Project URL* y la clave *anon public* en `config.js`.
-   ⚠️ Nunca pongas la clave `service_role` en este proyecto.
+   ⚠️ El correo que trae Supabase solo escribe a los miembros del proyecto y muy pocas veces por hora: sirve para probar.
+   Para abrirla a más gente hay que activar **Google** o poner un correo propio (*custom SMTP*).
+4. **Authentication → URL Configuration**: en *Site URL* pon `https://apuntia-app.github.io/` y añade esa misma dirección en *Redirect URLs*
+   (y para probar en tu ordenador, también `http://localhost:8000/`).
+5. Botón **Connect** (o **Settings → API Keys**): copia *Project URL* y la clave **publishable** (`sb_publishable_…`; la antigua *anon* también vale) en `config.js`.
+   ⚠️ Nunca pongas la clave `secret` (`sb_secret_…`) ni la `service_role` en este proyecto.
 
 Probar en el ordenador: en esta carpeta, `python3 -m http.server 8000` y abre http://localhost:8000
 
