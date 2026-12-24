@@ -20,7 +20,7 @@ export type PlanDef = {
   model: string; // modelo normal del plan
   cheap: string; // modelo al que baja si llega a `soft`
   day: Record<Kind, number>; // usos al día
-  good: { model: string; day: Partial<Record<Kind, number>> } | null; // los primeros usos del día van con un modelo mejor
+  good: { model: string; day: Partial<Record<Kind, number>> } | null; // los primeros usos del día van con un modelo mejor (en «ejercicio», solo si llevan foto)
   earn: Partial<Record<Kind, number>>; // usos extra que se pueden ganar al día terminando lecciones
   more: number; // al día: peticiones que forman parte de un uso ya contado (corregir un examen, seguir un dosier…)
   points: number; // puntos al día (tokens de entrada + 5 × tokens de salida)
@@ -32,7 +32,7 @@ export const PLANS: Record<Plan, PlanDef> = {
   gratis: {
     model: "claude-haiku-5-5", cheap: "claude-haiku-5-5",
     day: { pizarra: 1, pregunta: 5, chat: 30, leccion: 2, estudio: 3, repaso: 2, ejercicio: 2, foto: 5, extra: 5 },
-    good: { model: "claude-sonnet-5-6", day: { chat: 3 } },
+    good: { model: "claude-sonnet-5-6", day: { ejercicio: 1 } },
     earn: { pizarra: 2 },
     more: 25, points: 800_000, soft: 0.5, hard: 1,
   },

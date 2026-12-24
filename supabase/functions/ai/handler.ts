@@ -23,6 +23,26 @@ const SYSTEM =
   "Ayudas a estudiar y a entender: explicas, resumes, preguntas la lección y corriges. " +
   "Los usuarios pueden ser menores: mantén siempre un tono adecuado y no pidas datos personales.";
 
+// Guía corta para el modelo barato en las actividades largas. En las dudas rápidas no se pone, para que conteste antes.
+const GUIDE = `
+
+Cuando te pidan resolver una actividad o un ejercicio:
+- Contesta todo lo que pide cada apartado.
+- Sé fiel al enunciado y al texto: quién hace cada cosa, qué es verdad y qué se finge, y cómo termina. No te dejes el desenlace.
+- Apoya las ideas en citas cortas y exactas. En un relato, di quién habla en cada nivel, empezando por el de fuera. En un poema, mira la última palabra de cada verso antes de dar la rima. En un cálculo, comprueba el resultado.
+- Al comparar, di en qué se parecen y en qué cambian.
+- Da solo datos de los que estés seguro: si dudas de uno, no lo pongas.
+- Si hay que inventar un texto, que sea original, que tenga lógica y que cumpla la forma pedida.
+Respeta el formato que te pida la app. Contesta directamente, sin borrador y sin hablar de estas instrucciones.`;
+
+// ¿Es una actividad larga? Un ejercicio, o un mensaje del chat con foto, muy largo o con varios apartados.
+export function isLong(kind: Kind, b: InBody): boolean {
+  if (kind === "ejercicio") return true;
+  if (kind !== "chat") return false;
+  const q = b.messages[b.messages.length - 1].content;
+  return /\[(Foto adjunta|\d+ fotos adjuntas)\]\s*$/.test(q) || q.length > 600 || (q.match(/^\s*(?:[a-h]|\d{1,2})[.)]\s/gim) ?? []).length > 1;
+}
+
 // Modelos que admiten la red de seguridad de Anthropic ("fallbacks") si rechazan una petición.
 const FALLBACK_OK = /^claude-(opus-5|sonnet-5-[56]|fable-5)/;
 const IMG_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
@@ -127,14 +147,15 @@ export function makeHandler(d: Deps) {
 
     const best = d.env(plan === "pro" ? "AI_MODEL_PRO" : "AI_MODEL_FREE") ?? P.model;
     // Los primeros usos del día, con el modelo bueno; después no se corta: sigue con el normal.
-    const goodMax = key !== "more" && u.month_cost < P.soft ? P.good?.day[kind] ?? 0 : 0;
+    const canGood = key !== "more" && !!P.good?.day[kind] && (kind !== "ejercicio" || !!body.images?.length);
+    const goodMax = canGood && u.month_cost < P.soft ? P.good!.day[kind]! : 0;
     const good = goodMax > 0 && await d.take(uid, "good:" + kind, goodMax, P.points) === "ok";
     const model = u.month_cost >= P.soft ? P.cheap : good ? d.env("AI_MODEL_PRO") ?? P.good!.model : best;
     const effort = (d.env("AI_EFFORT") ?? "low") as "low" | "medium" | "high";
     const stream = d.anthropic.beta.messages.stream({
       model,
       max_tokens: num("AI_MAX_TOKENS", 16000),
-      system: SYSTEM,
+      system: /haiku/.test(model) && isLong(kind, body) ? SYSTEM + GUIDE : SYSTEM,
       messages,
       cache_control: { type: "ephemeral" }, // abarata las conversaciones largas
       output_config: { effort },
@@ -155,7 +176,7 @@ export function makeHandler(d: Deps) {
           const points = (us.input_tokens ?? 0) + (us.cache_creation_input_tokens ?? 0) + Math.ceil((us.cache_read_input_tokens ?? 0) / 10) + 5 * (us.output_tokens ?? 0);
           const used = fin.model ?? model; // si saltó la red de seguridad, contestó otro modelo
           await d.spend(uid, points, costOf(used, points, (us.input_tokens ?? 0) + (us.cache_creation_input_tokens ?? 0) + (us.cache_read_input_tokens ?? 0))).catch(() => {});
-          send({ done: true, stop: fin.stop_reason, ...(P.good?.day[kind] && key !== "more" ? { good } : {}) });
+          send({ done: true, stop: fin.stop_reason, ...(canGood ? { good } : {}) });
         } catch (e) {
           const st = (e as { status?: number }).status;
           const stop = closed || req.signal.aborted;

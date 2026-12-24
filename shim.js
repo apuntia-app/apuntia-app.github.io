@@ -177,7 +177,7 @@
         const left = j.stopped ? 0 : Math.max(0, u.max - u.used), li = el('li', left ? '' : 'no'), row = el('div'), bar = el('div', 'bar'), i = el('i');
         row.append(el('span', '', u.name), el('b', '', left ? `quedan ${left} de ${u.max}` : j.stopped === 'month' ? 'hasta el día 1' : 'hasta mañana'));
         i.style.width = 100 * left / u.max + '%'; bar.append(i); bar.setAttribute('aria-hidden', 'true'); li.append(row, bar);
-        if (!j.stopped && left && u.good) li.append(el('small', '', u.good.left ? `${u.good.left} con la IA más lista; las demás, con la normal` : 'Ahora, con la IA normal. Mañana vuelves a tener la más lista'));
+        if (!j.stopped && left && u.good) li.append(el('small', '', u.good.left ? (u.kind === 'ejercicio' ? '⭐ El primero con foto lo resuelve la IA más lista' : `⭐ ${u.good.left} con la IA más lista`) : 'Ahora, con la IA normal. Mañana vuelves a tener la más lista'));
         if (!j.stopped && u.earn) li.append(el('small', '', `🎁 Termina una lección y ganas otra (puedes ganar ${u.earn} más hoy)`));
         ul.append(li);
       }
@@ -418,7 +418,7 @@
       throw fail(r.status === 401 ? 'session_expired' : j.code || 'error');
     }
     const rd = r.body.getReader(), dec = new TextDecoder();
-    let buf = '', text = '', stop = null;
+    let buf = '', text = '', stop = null, good; // good: ¿ha contestado la IA más lista? (solo si ese uso puede llevarla)
     try {
       for (;;) {
         const { value, done } = await rd.read(); if (done) break;
@@ -431,13 +431,13 @@
           if (ev.t) { text += ev.t; opts.onText?.({ text }) }
           if (ev.error === 'busy') throw Object.assign(fail('busy', text), { msg: 'Ahora mismo hay mucha gente usando la IA. Prueba otra vez en un minuto: este intento no te ha gastado ningún uso.' });
           if (ev.error) throw fail(ev.error === 'image_rejected_or_bad' ? (images.length ? 'image_rejected' : 'error') : ev.error, text);
-          if (ev.done) { stop = ev.stop; if (ev.good === false) normalToast() }
+          if (ev.done) { stop = ev.stop; good = ev.good }
         }
       }
     } catch (e) { if (e.code) throw e; throw fail(opts.signal?.aborted ? 'cancelled' : 'network', text) }
     if (stop === 'refusal') throw fail('refused', text);
     if (!stop) throw fail('network', text);
-    return { text, truncated: stop === 'max_tokens' };
+    return { text, truncated: stop === 'max_tokens', good };
   }
   sample.json = async (prompt, opts = {}) => {
     const r = await sample(String(prompt) + '\n\nResponde SOLO con JSON válido: sin texto antes ni después y sin bloques de código.', opts);
@@ -447,12 +447,6 @@
       throw fail('bad_json');
     }
   };
-  // Aviso (una vez al día): se han acabado las respuestas con la IA más lista, pero se puede seguir.
-  function normalToast() {
-    const k = 'bk-normal', d = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
-    try { if (localStorage.getItem(k) === d) return; localStorage.setItem(k, d) } catch (e) { return }
-    window.toast?.('Ya has usado tus respuestas de hoy con la IA más lista. Tinta te sigue contestando con la normal.', 7000);
-  }
   // Al terminar una lección: gana un uso extra. Devuelve { got, left } o null si no se ha podido.
   sample.earn = async () => {
     try {
