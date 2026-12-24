@@ -1,10 +1,10 @@
 // Configuración de Apuntia Studio (versión web).
 // Rellena estos dos datos con los de tu proyecto de Supabase:
-//   Supabase → Project Settings → API → "Project URL" y "anon public key".
-// La clave "anon" es pública: se puede ver en la web sin peligro,
+//   Supabase → Project Settings → API → "Project URL" y "Publishable key".
+// La clave "publishable" es pública: se puede ver en la web sin peligro,
 // porque la seguridad la ponen las reglas (RLS) de supabase/schema.sql.
-// NUNCA pongas aquí la clave "service_role" ni la clave de Anthropic.
+// NUNCA pongas aquí la clave "secret" ni la "service_role" ni la clave de Anthropic.
 window.BALUKI_CONFIG = {
-  supabaseUrl: 'https://TU-PROYECTO.supabase.co',
-  supabaseAnonKey: 'TU-CLAVE-ANON',
+  supabaseUrl: 'https://hcktwrjszogogosfrhau.supabase.co',
+  supabaseAnonKey: 'sb_publishable_2YC7rJKaiy6xpppU3746Ng_cp_d5r8_',
 };
