@@ -61,35 +61,95 @@
     loginEl = document.createElement('div');
     loginEl.id = 'bk-login';
     loginEl.innerHTML = `<style>
-      #bk-login{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:var(--bg,#f6f5fb);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink,#1d1b26);padding:20px}
-      #bk-login .bx{width:min(380px,100%);background:var(--card,#fff);border-radius:22px;padding:28px 24px;box-shadow:0 10px 40px rgba(40,30,90,.12);text-align:center}
+      #bk-login{position:fixed;inset:0;z-index:99999;display:flex;overflow:auto;background:var(--bg,#f6f5fb);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink,#1d1b26);padding:20px}
+      #bk-login .bx{box-sizing:border-box;margin:auto;width:min(428px,100%);background:var(--card,#fff);border-radius:22px;padding:28px 24px;box-shadow:0 10px 40px rgba(40,30,90,.12);text-align:center}
       #bk-login h1{font-size:26px;margin:0 0 4px}#bk-login p{margin:6px 0 18px;color:var(--mut,#6b6880)}
       #bk-login input{width:100%;box-sizing:border-box;font:inherit;padding:12px 14px;border-radius:12px;border:1.5px solid rgba(0,0,0,.15);background:transparent;color:inherit}
       #bk-login button{width:100%;font:inherit;font-weight:600;padding:12px;border-radius:12px;border:0;margin-top:10px;cursor:pointer}
       #bk-login .pri{background:var(--acc,#6c4cf1);color:#fff}#bk-login .gh{background:transparent;border:1.5px solid rgba(0,0,0,.15);color:inherit}
-      #bk-login .or{margin:16px 0 6px;font-size:13px;color:var(--mut,#6b6880)}#bk-login .msg{min-height:1.4em;margin-top:12px;font-size:14px}
+      #bk-login .or{margin:16px 0 6px;font-size:13px;color:var(--mut,#6b6880)}#bk-login .msg{min-height:1.4em;margin:12px 0 0;max-width:none;font-size:14px}
+      #bk-login [hidden]{display:none!important}#bk-login .s2 p b{color:var(--ink,#1d1b26);overflow-wrap:anywhere}
+      #bk-login .tip{margin:0 0 14px;padding:11px 13px;border-radius:12px;background:var(--pan,#efeafc);text-align:left;font-size:14px}
+      #bk-login .s2 label{display:block;text-align:left;font-size:14px;margin:0 0 6px;color:var(--ink,#1d1b26)}
+      #bk-login .two{display:flex;gap:8px}#bk-login .two button{font-size:14px;padding:12px 6px}
       #bk-login .legal{font-size:12px;margin-top:16px;color:var(--mut,#6b6880)}
     </style>
     <form class="bx" novalidate>
       <h1>Apuntia Studio</h1>
-      <p>Entra para guardar tus apuntes y verlos en todos tus aparatos.</p>
-      <input type="email" name="email" placeholder="Tu correo" autocomplete="email" required>
-      <button class="pri" type="submit">Enviarme un enlace para entrar</button>
-      <div class="or">o bien</div>
-      <button class="gh" type="button" data-g>Entrar con Google</button>
+      <p class="in">Entra para guardar tus apuntes y verlos en todos tus aparatos.</p>
+      <div class="s1">
+        <input type="email" name="email" placeholder="Tu correo" aria-label="Tu correo" autocomplete="email" required>
+        <button class="pri" type="submit">Enviarme un correo para entrar</button>
+        <div class="or">o bien</div>
+        <button class="gh" type="button" data-g>Entrar con Google</button>
+      </div>
+      <div class="s2" hidden>
+        <p>Te hemos enviado un correo a <b></b>. Pulsa el enlace y ya estás dentro.</p>
+        <div class="tip"><b>¿Usas Apuntia desde el icono de inicio?</b> En el correo, mantén pulsado el enlace, elige <b>Copiar enlace</b> y pégalo aquí.</div>
+        <label for="bk-code">Enlace del correo (o código, si te llega uno)</label>
+        <input id="bk-code" name="code" type="text" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Pégalo aquí">
+        <button class="pri" type="submit">Entrar</button>
+        <div class="two"><button class="gh" type="button" data-re>Enviar otro</button><button class="gh" type="button" data-back>Cambiar correo</button></div>
+      </div>
       <div class="msg" aria-live="polite"></div>
       <div class="legal">Si tienes menos de 14 años, necesitas el permiso de tu padre, madre o tutor para crear una cuenta. Al entrar aceptas la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</div>
     </form>`;
     document.body.appendChild(loginEl);
     const f = loginEl.querySelector('form'), msg = loginEl.querySelector('.msg');
-    f.addEventListener('submit', async e => {
+    const s1 = f.querySelector('.s1'), s2 = f.querySelector('.s2'), KEY = 'bk-otp';
+    let email = '', busy = false;
+    // Se recuerda el correo: al ir a mirar el buzón, el móvil puede cerrar la app.
+    const step = to => {
+      email = to; s1.hidden = f.querySelector('.in').hidden = !!to; s2.hidden = !to; f.code.value = ''; s2.querySelector('p b').textContent = to;
+      try { to ? localStorage.setItem(KEY, JSON.stringify({ email: to, t: Date.now() })) : localStorage.removeItem(KEY) } catch (e) {}
+    };
+    const why = er => {
+      const t = (er.code || '') + ' ' + (er.message || '');
+      if (/not.authorized/i.test(t)) return 'De momento, Apuntia solo puede enviar correos a los miembros del equipo.';
+      if (/rate.limit|security purposes/i.test(t)) return 'Se han pedido demasiados correos. Espera un rato y prueba otra vez.';
+      if (/expired|invalid/i.test(t)) return 'Ese enlace o código ya no vale: caduca y solo sirve una vez. Pide otro.';
+      if (/fetch|network/i.test(t)) return 'No hay conexión. Prueba otra vez.';
+      return 'No se pudo: ' + er.message;
+    };
+    async function send(to) {
+      if (busy) return; busy = true; msg.textContent = 'Enviando…';
+      const { error } = await sb.auth.signInWithOtp({ email: to, options: { emailRedirectTo: location.origin + location.pathname } });
+      busy = false;
+      if (error) { msg.textContent = why(error); return }
+      step(to); msg.textContent = '¡Enviado! Si no lo ves, mira en spam.';
+    }
+    // Saca del enlace del correo su clave de un solo uso (algunos correos envuelven el enlace en otro).
+    function readCode(v) {
+      const digits = v.replace(/[\s-]/g, '');
+      if (/^\d{6,10}$/.test(digits)) return { email, token: digits, type: 'email' };
+      for (let i = 0; i < 3; i++) {
+        const k = v.match(/[?&]token(?:_hash)?=([\w-]+)/), ty = v.match(/[?&]type=(magiclink|signup|email|invite)\b/);
+        if (k && ty) return { token_hash: k[1], type: ty[1] };
+        try { v = decodeURIComponent(v) } catch (e) { break }
+      }
+      return null;
+    }
+    async function enter() {
+      if (busy) return;
+      const c = readCode(f.code.value.trim());
+      if (!c) { msg.textContent = 'Pega el enlace entero del correo, o escribe el código.'; return }
+      busy = true; msg.textContent = 'Entrando…';
+      const { error } = await sb.auth.verifyOtp(c);
+      busy = false;
+      if (error) { msg.textContent = why(error); f.code.value = ''; return }
+      try { localStorage.removeItem(KEY) } catch (e) {}
+    }
+    f.addEventListener('submit', e => {
       e.preventDefault();
-      const email = f.email.value.trim();
-      if (!/^\S+@\S+\.\S+$/.test(email)) { msg.textContent = 'Escribe un correo válido.'; return }
-      msg.textContent = 'Enviando…';
-      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-      msg.textContent = error ? 'No se pudo enviar: ' + error.message : '¡Listo! Mira tu correo y pulsa el enlace para entrar.';
+      if (email) return enter();
+      const to = f.email.value.trim();
+      if (!/^\S+@\S+\.\S+$/.test(to)) { msg.textContent = 'Escribe un correo válido.'; return }
+      send(to);
     });
+    f.code.addEventListener('paste', () => setTimeout(() => { if (readCode(f.code.value.trim())) enter() }, 0));
+    f.querySelector('[data-re]').addEventListener('click', () => send(email));
+    f.querySelector('[data-back]').addEventListener('click', () => { f.email.value = email; step(''); msg.textContent = ''; f.email.focus() });
+    try { const p = JSON.parse(localStorage.getItem(KEY)); if (p && Date.now() - p.t < 36e5) step(p.email) } catch (e) {}
     loginEl.querySelector('[data-g]').addEventListener('click', async () => {
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
       if (error) msg.textContent = 'No se pudo entrar con Google: ' + error.message;
