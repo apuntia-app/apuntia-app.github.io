@@ -40,7 +40,10 @@
       const before = session?.user?.id;
       session = s; tellSW();
       if (s && !before) { hideLogin(); loginWaiters.splice(0).forEach(f => f(s)) }
-      if (!s && before) location.reload(); // al cerrar sesión, empezar de cero
+      if (!s && before) { // al cerrar sesión, empezar de cero (y sin dejar aquí el chat: está guardado en la cuenta)
+        try { ['pe-chat', 'pe-chatts'].forEach(k => localStorage.removeItem(k)) } catch (e) {}
+        location.reload();
+      }
     });
     tellSW();
     return sb;
@@ -149,6 +152,7 @@
     f.code.addEventListener('paste', () => setTimeout(() => { if (readCode(f.code.value.trim())) enter() }, 0));
     f.querySelector('[data-re]').addEventListener('click', () => send(email));
     f.querySelector('[data-back]').addEventListener('click', () => { f.email.value = email; step(''); msg.textContent = ''; f.email.focus() });
+    try { if (sessionStorage.getItem('bk-gone')) { sessionStorage.removeItem('bk-gone'); msg.textContent = 'Tu cuenta y todos tus datos se han borrado.' } } catch (e) {}
     try { const p = JSON.parse(localStorage.getItem(KEY)); if (p && Date.now() - p.t < 36e5) step(p.email) } catch (e) {}
     loginEl.querySelector('[data-g]').addEventListener('click', async () => {
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
@@ -172,16 +176,19 @@
       #bk-acct .pop{position:absolute;right:0;top:46px;min-width:230px;background:var(--card,#fff);color:var(--ink,#16141f);border:1px solid var(--line,#dcd5f2);border-radius:14px;padding:12px;box-shadow:0 12px 30px rgba(30,20,60,.18);font:14px/1.4 system-ui,sans-serif}
       #bk-acct .pop[hidden]{display:none}
       #bk-acct .pop p{margin:0 0 10px;color:var(--mut,#5f5a70);word-break:break-all}
-      #bk-acct .pop a,#bk-acct .pop button{display:block;width:100%;text-align:left;padding:9px 10px;border-radius:10px;border:0;background:transparent;color:inherit;font:inherit;text-decoration:none;cursor:pointer}
+      #bk-acct .pop a,#bk-acct .pop button{display:block;width:100%;box-sizing:border-box;min-height:42px;text-align:left;padding:9px 10px;border-radius:10px;border:0;background:transparent;color:inherit;font:inherit;text-decoration:none;cursor:pointer}
       #bk-acct .pop a:hover,#bk-acct .pop button:hover{background:var(--pan,#ece7ff)}
-      #bk-acct .pop .out{color:#c0264f;font-weight:600}
+      #bk-acct .pop .out{font-weight:600}
+      #bk-acct .pop .del{color:#c0264f;margin-top:6px;border-top:1px solid var(--line,#dcd5f2);border-radius:0 0 10px 10px}
+      .dark #bk-acct .pop .del{color:#ff8aa5}
     </style>
     <button type="button" aria-haspopup="true" aria-expanded="false" aria-label="Tu cuenta"></button>
     <div class="pop" hidden role="menu">
       <p></p>
-      <button type="button" class="plan" role="menuitem">Mi plan</button>
+      <button type="button" class="mp" role="menuitem">Mi plan</button>
       <a href="privacidad.html" target="_blank" rel="noopener" role="menuitem">Privacidad</a>
       <button type="button" class="out" role="menuitem">Cerrar sesión</button>
+      <button type="button" class="del" role="menuitem">Borrar mi cuenta</button>
     </div>`;
     const email = session.user.email || '';
     const btn = w.querySelector('button'), pop = w.querySelector('.pop');
@@ -189,14 +196,86 @@
     pop.querySelector('p').textContent = email;
     btn.addEventListener('click', e => { e.stopPropagation(); pop.hidden = !pop.hidden; btn.setAttribute('aria-expanded', String(!pop.hidden)) });
     document.addEventListener('click', e => { if (!w.contains(e.target)) { pop.hidden = true; btn.setAttribute('aria-expanded', 'false') } });
-    pop.querySelector('.plan').addEventListener('click', () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); planDialog(btn) });
+    pop.querySelector('.mp').addEventListener('click', () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); planDialog(btn) });
     pop.querySelector('.out').addEventListener('click', () => { if (confirm('¿Cerrar sesión en este aparato?')) sb.auth.signOut() });
+    pop.querySelector('.del').addEventListener('click', () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); deleteDialog(btn) });
     // Se pone junto al botón del modo oscuro (arriba a la derecha).
     const dk = document.getElementById('dkbtn');
     if (dk && dk.parentElement) {
       const tr = document.createElement('div'); tr.id = 'bk-tr';
       dk.parentElement.insertBefore(tr, dk); tr.appendChild(w); tr.appendChild(dk);
     } else host.appendChild(w);
+  }
+
+  /* ---------- «Borrar mi cuenta»: archivos, datos y cuenta, para siempre ---------- */
+  function deleteDialog(back) {
+    if (document.getElementById('bk-del')) return;
+    const d = document.createElement('dialog'); d.id = 'bk-del'; d.setAttribute('aria-labelledby', 'bk-del-h');
+    d.innerHTML = `<style>
+      #bk-del{box-sizing:border-box;width:min(420px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;margin:auto;padding:22px;border:0;border-radius:22px;background:var(--card,#fff);color:var(--ink,#16141f);font:15px/1.5 system-ui,sans-serif;box-shadow:0 24px 60px rgba(20,10,50,.35)}
+      #bk-del::backdrop{background:rgba(20,12,45,.5)}
+      #bk-del h2{margin:0 0 8px;font-size:21px}#bk-del p{margin:0 0 12px;max-width:none}
+      #bk-del .who{overflow-wrap:anywhere}#bk-del label{display:block;margin:0 0 6px}
+      #bk-del input{box-sizing:border-box;width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid var(--mut,#5f5a70);background:transparent;color:inherit;font:16px system-ui,sans-serif}
+      #bk-del .msg{min-height:1.5em;margin:10px 0}
+      #bk-del .two{display:flex;gap:10px}#bk-del .two button{flex:1;min-height:46px;padding:10px;border-radius:12px;border:1.5px solid var(--line,#dcd5f2);background:transparent;color:inherit;font:600 15px system-ui,sans-serif;cursor:pointer}
+      #bk-del .two .yes{background:#c0264f;border-color:#c0264f;color:#fff}#bk-del button:disabled,#bk-del input:disabled{opacity:.45;cursor:default}
+    </style>
+    <form novalidate>
+      <h2 id="bk-del-h">Borrar mi cuenta</h2>
+      <p class="who">Vas a borrar la cuenta <b></b> y todo lo que tiene: asignaturas, apuntes, fotos, PDF, tarjetas, calendario, chats y tu progreso, en todos tus aparatos.</p>
+      <p><b>No se puede deshacer.</b> Si quieres guardar algún apunte, descárgalo antes.</p>
+      <label for="bk-del-i">Para confirmar, escribe <b>BORRAR</b>:</label>
+      <input id="bk-del-i" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
+      <p class="msg" role="status"></p>
+      <div class="two"><button type="button" class="no">Cancelar</button><button type="submit" class="yes" disabled>Borrar todo</button></div>
+    </form>`;
+    document.body.append(d);
+    const q = x => d.querySelector(x), inp = q('input'), yes = q('.yes'), no = q('.no'), msg = q('.msg');
+    let busy = false;
+    q('.who b').textContent = session.user.email || '';
+    const okWord = () => inp.value.trim().toUpperCase() === 'BORRAR';
+    inp.addEventListener('input', () => { yes.disabled = !okWord() });
+    no.onclick = () => d.close();
+    d.addEventListener('cancel', e => { if (busy) e.preventDefault() });
+    d.addEventListener('close', () => { d.remove(); back?.focus() });
+    q('form').addEventListener('submit', async e => {
+      e.preventDefault(); if (busy || !okWord()) return;
+      busy = yes.disabled = no.disabled = inp.disabled = true; msg.textContent = 'Borrando… No cierres la app.';
+      let touched = false;
+      try {
+        const run = async p => { const { error } = await p; if (error) throw error };
+        // 1) Se pregunta antes si el servidor puede hacerlo: así nunca se borra a medias.
+        await run(sb.rpc('delete_my_account', { confirmar: false }));
+        // 2) Los archivos hay que quitarlos con la API (con SQL se quedarían guardados).
+        const uid = session.user.id, box = sb.storage.from('files');
+        for (;;) {
+          const { data, error } = await box.list(uid, { limit: 500 }); if (error) throw error;
+          if (!data.length) break;
+          touched = true;
+          const { data: gone, error: e2 } = await box.remove(data.map(f => uid + '/' + f.name)); if (e2) throw e2;
+          if (!gone?.length) throw new Error('files');
+        }
+        // 3) La cuenta; con ella se van todos sus datos.
+        touched = true;
+        await run(sb.rpc('delete_my_account', { confirmar: true }));
+      } catch (er) {
+        console.error(er);
+        busy = no.disabled = inp.disabled = false; yes.disabled = !okWord();
+        msg.textContent = er.code === 'PGRST202' ? 'Esta opción todavía no está activada. No se ha borrado nada.'
+          : touched ? 'No se ha podido terminar y puede que falte algo por borrar. Comprueba tu conexión y pulsa otra vez.'
+          : 'No se ha podido borrar. Comprueba tu conexión y prueba otra vez. No se ha borrado nada.';
+        return;
+      }
+      // 4) Lo que quede en este aparato (menos lo que se guardó aquí sin cuenta).
+      try {
+        Object.keys(localStorage).filter(k => k.startsWith('pe-') && k !== 'pe-data').forEach(k => localStorage.removeItem(k));
+        sessionStorage.setItem('bk-gone', '1');
+      } catch (e) {}
+      await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+      location.reload();
+    });
+    d.showModal();
   }
 
   /* ---------- «Mi plan»: qué te queda hoy de cada cosa ---------- */

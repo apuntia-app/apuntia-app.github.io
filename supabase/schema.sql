@@ -128,3 +128,20 @@ revoke all on function public.ai_state(uuid, date), public.ai_take(uuid, date, t
   public.ai_give_back(uuid, date, text), public.ai_spend(uuid, date, bigint, numeric) from public, anon, authenticated;
 grant execute on function public.ai_state(uuid, date), public.ai_take(uuid, date, text, int, bigint),
   public.ai_give_back(uuid, date, text), public.ai_spend(uuid, date, bigint, numeric) to service_role;
+
+-- 5) Botón «Borrar mi cuenta»: cada persona solo puede borrar la SUYA.
+-- La app quita antes los archivos; al borrar la cuenta se van solos sus datos, su plan y su uso de la IA.
+create or replace function public.delete_my_account(confirmar boolean default false)
+returns text language plpgsql security definer set search_path = '' as $$
+declare yo uuid := auth.uid();
+begin
+  if yo is null then raise exception 'sin sesion'; end if;
+  if not confirmar then return 'listo'; end if;
+  if exists (select 1 from storage.objects where bucket_id = 'files' and split_part(name, '/', 1) = yo::text) then
+    raise exception 'quedan archivos';
+  end if;
+  delete from auth.users where id = yo;
+  return 'borrada';
+end $$;
+revoke all on function public.delete_my_account(boolean) from public, anon;
+grant execute on function public.delete_my_account(boolean) to authenticated;

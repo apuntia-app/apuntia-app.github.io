@@ -113,7 +113,7 @@ Cada vez que se suban cambios a GitHub, Vercel publica la nueva versión solo.
 - Descargar PDFs y mapas.
 - Dictado con el micrófono del navegador (Chrome, Edge y Safari).
 - Se instala como app (icono propio, pantalla completa) y abre aunque no haya internet.
-- Botón de cuenta arriba a la derecha: ver tu correo, «Mi plan» (lo que te queda hoy de IA), privacidad y cerrar sesión.
+- Botón de cuenta arriba a la derecha: ver tu correo, «Mi plan» (lo que te queda hoy de IA), privacidad, cerrar sesión y borrar la cuenta (necesita el punto 5 de `supabase/schema.sql`).
 - Chat con IA, fotos, tarjetas, examen, resúmenes, dosier y mapas (cuando el paso 3 esté conectado), con límite diario.
 
 ## Pendiente

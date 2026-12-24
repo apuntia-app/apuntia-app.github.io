@@ -10,8 +10,8 @@
   main{max-width:720px;margin:0 auto;padding:32px 20px 60px}
   h1{font-size:28px;margin:0 0 4px}h2{font-size:19px;margin:28px 0 6px}
   .muted{color:#5f5a70}.draft{background:#fff3cd;border:1px solid #f0d47a;border-radius:12px;padding:12px 14px;margin:16px 0}
-  ul{padding-left:22px}a{color:#c2185b}
-  @media (prefers-color-scheme:dark){body{background:#16141f;color:#eeeaf8}.muted{color:#aaa3c0}.draft{background:#3a3220;border-color:#6b5a2a}a{color:#ff8fbf}}
+  ul,ol{padding-left:22px}li{margin:4px 0}.short{background:#ece7ff;border-radius:12px;padding:12px 14px;margin:16px 0}a{color:#c2185b}
+  @media (prefers-color-scheme:dark){.short{background:#2a2540}body{background:#16141f;color:#eeeaf8}.muted{color:#aaa3c0}.draft{background:#3a3220;border-color:#6b5a2a}a{color:#ff8fbf}}
 </style>
 </head>
 <body>
@@ -22,50 +22,72 @@
   <div class="draft"><b>Borrador.</b> Antes de publicar la app, un adulto responsable debe revisar este texto,
     rellenar lo que está entre [corchetes] y, si hace falta, pedir consejo. Después, borra este aviso.</div>
 
+  <div class="short"><b>En pocas palabras:</b> guardamos lo justo para que la app funcione. No hay anuncios, no vendemos
+    tus datos y puedes borrar tu cuenta cuando quieras, directamente desde la app.</div>
+
   <h2>Quién es el responsable</h2>
-  <p>[Nombre y apellidos del responsable], con correo de contacto <b>[correo de contacto]</b>.
-    Para cualquier duda sobre tus datos, escribe a ese correo.</p>
+  <p>[Nombre y apellidos del adulto responsable]. Para cualquier duda sobre tus datos, escribe a <b>[correo de contacto]</b>.</p>
 
   <h2>Qué datos guardamos</h2>
   <ul>
-    <li><b>Tu cuenta:</b> tu correo electrónico (y, si entras con Google, tu nombre y foto de Google).</li>
-    <li><b>Lo que creas en la app:</b> asignaturas, apuntes, fotos, PDFs, tarjetas, calendario, exámenes, deberes,
-      conversaciones del chat y tus horas de estudio.</li>
+    <li><b>Tu cuenta:</b> tu correo electrónico y cuándo entras. Si entras con Google, también tu nombre y tu foto de Google.</li>
+    <li><b>Lo que contestas al empezar:</b> tu nombre o apodo, tu curso, tus asignaturas, lo que más te cuesta y tu objetivo diario.
+      Puedes saltarte casi todas las preguntas y cambiarlas después en los ajustes.</li>
+    <li><b>Lo que creas en la app:</b> apuntes, fotos, PDF, tarjetas, calendario, exámenes, deberes, horario, conversaciones
+      con Tinta, respuestas a sus preguntas, horas de estudio y progreso.</li>
     <li><b>Uso de la IA:</b> qué plan tienes, cuántas veces usas cada función al día y cuánto cuesta, para aplicar los límites.</li>
+    <li><b>En tu aparato:</b> tu sesión, tus preferencias y una copia de la app para que abra rápido. No usamos cookies de publicidad ni de seguimiento.</li>
   </ul>
-  <p>No pedimos tu dirección, teléfono ni fecha de nacimiento, y no usamos tus datos para publicidad.</p>
+  <p>No pedimos tu dirección, tu teléfono ni tu fecha de nacimiento. No subas fotos de otras personas ni datos delicados, como los de salud.</p>
 
-  <h2>Para qué los usamos</h2>
+  <h2>Para qué los usamos y por qué podemos</h2>
   <ul>
-    <li>Para que puedas usar la app y ver tus cosas en todos tus aparatos.</li>
-    <li>Para que la IA responda a lo que le preguntas sobre tus apuntes.</li>
-    <li>Para evitar abusos (límite diario de la IA).</li>
+    <li>Para que la app funcione y veas tus cosas en todos tus aparatos: es el servicio que nos pides al crear la cuenta.</li>
+    <li>Para que la IA conteste, cuando tú la usas: también es parte del servicio.</li>
+    <li>Para evitar abusos, con límites diarios: es nuestro interés legítimo en que la app siga funcionando para todos.</li>
   </ul>
+  <p>No usamos tus datos para publicidad ni para tomar decisiones automáticas que te afecten.</p>
 
-  <h2>Quién nos ayuda a guardarlos</h2>
+  <h2>Quién nos ayuda</h2>
   <ul>
-    <li><b>Supabase</b>: guarda tu cuenta, tus datos y tus archivos (servidores en [región, por ejemplo la Unión Europea]).</li>
-    <li><b>Anthropic</b> (Claude): cuando usas el chat u otra función con IA, el texto y las fotos de esa petición se envían
-      a Anthropic para generar la respuesta, según sus condiciones para empresas.</li>
-    <li><b>[Vercel / Cloudflare]</b>: sirve la página web de la app.</li>
-    <li><b>Google</b>: solo si eliges "Entrar con Google".</li>
+    <li><b>Supabase:</b> guarda tu cuenta, tus datos y tus archivos. Los servidores están en [ciudad y país elegidos en Supabase].</li>
+    <li><b>GitHub:</b> sirve la página web de la app. Como cualquier web, recibe tu dirección IP.</li>
+    <li><b>Google:</b> envía los correos para entrar (Gmail) y los tipos de letra de la app. Si eliges «Entrar con Google», también comprueba tu cuenta.</li>
+    <li><b>jsDelivr, cdnjs y unpkg:</b> de ahí se descargan algunas piezas de la app. Reciben tu dirección IP, no tus apuntes.</li>
+    <li><b>Anthropic (Claude):</b> solo si usas una función con IA. Recibe el texto y las fotos de esa petición para generar la respuesta.</li>
+    <li><b>Tu navegador:</b> si dictas o hablas con Tinta, el audio lo convierte en texto el servicio de voz de tu navegador
+      (por ejemplo, el de Apple o el de Google). Nosotros no guardamos el audio.</li>
   </ul>
-  <p>No vendemos tus datos a nadie.</p>
+  <p>Algunas de estas empresas están fuera de la Unión Europea, por ejemplo en Estados Unidos. [Comprobar y explicar aquí las garantías de cada una.]</p>
 
   <h2>Menores de edad</h2>
-  <p>Si tienes <b>menos de 14 años</b>, necesitas que tu padre, madre o tutor dé su permiso antes de crear una cuenta.
-    Si somos conscientes de que un menor de 14 años se ha registrado sin ese permiso, borraremos su cuenta.</p>
+  <p>Si tienes <b>menos de 14 años</b>, tu padre, madre o tutor tiene que dar su permiso antes de que crees una cuenta.
+    Si nos enteramos de que alguien se ha registrado sin ese permiso, borraremos su cuenta.</p>
 
   <h2>Cuánto tiempo los guardamos</h2>
-  <p>Mientras tengas la cuenta. Si pides borrarla, eliminamos tu cuenta, tus datos y tus archivos en un plazo de [30] días.</p>
+  <p>Mientras tengas la cuenta. Cuando la borras desde la app, se eliminan en ese momento tu cuenta, tus datos y tus archivos.
+    Los registros técnicos de las empresas de arriba pueden tardar algo más, según sus propios plazos.</p>
+
+  <h2 id="borrar-cuenta">Cómo borrar tu cuenta de Apuntia Studio</h2>
+  <ol>
+    <li>Entra en <a href="./">Apuntia Studio</a> con tu correo. Sirve cualquier navegador, no hace falta instalar nada.</li>
+    <li>Toca el círculo con tu inicial, arriba a la derecha, y elige <b>Borrar mi cuenta</b>.</li>
+    <li>Escribe <b>BORRAR</b> y confirma.</li>
+  </ol>
+  <p>Se borra todo: cuenta, asignaturas, apuntes, archivos, chats y progreso. No se puede deshacer. Si no puedes entrar, escribe a
+    <b>[correo de contacto]</b> desde el correo de tu cuenta y la borraremos en un máximo de 30 días.</p>
+  <p class="muted">Lo que guardaste en un navegador sin tener cuenta no está en nuestros servidores: se quita borrando los datos de la web en ese navegador.</p>
 
   <h2>Tus derechos</h2>
-  <p>Puedes pedir ver, corregir, descargar o borrar tus datos, o dejar de usar la app cuando quieras.
-    Escribe a <b>[correo de contacto]</b>. Si crees que no hemos tratado bien tus datos, puedes reclamar ante la
+  <p>Puedes pedir ver, corregir, descargar o borrar tus datos, y también limitar u oponerte a su uso. Escribe a <b>[correo de contacto]</b>
+    y te contestaremos en un máximo de un mes. Si crees que no hemos tratado bien tus datos, puedes reclamar ante la
     Agencia Española de Protección de Datos (<a href="https://www.aepd.es" target="_blank" rel="noopener">aepd.es</a>).</p>
 
   <h2>Seguridad</h2>
-  <p>Cada persona solo puede ver sus propios datos y archivos. Las conexiones van cifradas (https).</p>
+  <p>Cada persona solo puede ver sus propios datos y archivos, y las conexiones van cifradas (https).</p>
+
+  <h2>Cambios</h2>
+  <p>Si cambiamos algo importante de este texto, te avisaremos en la app.</p>
 
   <p class="muted"><a href="./">← Volver a la app</a></p>
 </main>
