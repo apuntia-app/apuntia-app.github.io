@@ -12,7 +12,7 @@
   const SB_VER = '2.120.1';
   const SB_SRC = [
     'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@' + SB_VER + '/dist/umd/supabase.min.js',
-    'https://unpkg.com/@supabase/supabase-js@' + SB_VER + '/dist/umd/supabase.min.js',
+    'lib/supabase.js', // copia propia, por si falla lo de arriba
   ];
   const configured = CFG.supabaseUrl && CFG.supabaseAnonKey && !/TU-PROYECTO|TU-CLAVE/.test(CFG.supabaseUrl + CFG.supabaseAnonKey);
 
@@ -82,15 +82,14 @@
       <p class="in">Entra para guardar tus apuntes y verlos en todos tus aparatos.</p>
       <div class="s1">
         <input type="email" name="email" placeholder="Tu correo" aria-label="Tu correo" autocomplete="email" required>
-        <button class="pri" type="submit">Enviarme un correo para entrar</button>
+        <button class="pri" type="submit">Enviarme un código para entrar</button>
         <div class="or">o bien</div>
         <button class="gh" type="button" data-g>Entrar con Google</button>
       </div>
       <div class="s2" hidden>
-        <p>Te hemos enviado un correo a <b></b>. Pulsa el enlace y ya estás dentro.</p>
-        <div class="tip"><b>¿Usas Apuntia desde el icono de inicio?</b> En el correo, mantén pulsado el enlace, elige <b>Copiar enlace</b> y pégalo aquí.</div>
-        <label for="bk-code">Enlace del correo (o código, si te llega uno)</label>
-        <input id="bk-code" name="code" type="text" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Pégalo aquí">
+        <p>Te hemos enviado un código a <b></b>. Escríbelo aquí y ya estás dentro.</p>
+        <label for="bk-code">Código del correo</label>
+        <input id="bk-code" name="code" type="text" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="numeric" placeholder="Los números que te han llegado">
         <button class="pri" type="submit">Entrar</button>
         <div class="two"><button class="gh" type="button" data-re>Enviar otro</button><button class="gh" type="button" data-back>Cambiar correo</button></div>
       </div>
@@ -110,7 +109,7 @@
       const t = (er.code || '') + ' ' + (er.message || '');
       if (/not.authorized/i.test(t)) return 'De momento, Apuntia solo puede enviar correos a los miembros del equipo.';
       if (/rate.limit|security purposes/i.test(t)) return 'Se han pedido demasiados correos. Espera un rato y prueba otra vez.';
-      if (/expired|invalid/i.test(t)) return 'Ese enlace o código ya no vale: caduca y solo sirve una vez. Pide otro.';
+      if (/expired|invalid/i.test(t)) return 'Ese código no vale: puede estar mal escrito o haber caducado. Míralo bien o pide otro.';
       if (/fetch|network/i.test(t)) return 'No hay conexión. Prueba otra vez.';
       return 'No se pudo: ' + er.message;
     };
@@ -135,7 +134,7 @@
     async function enter() {
       if (busy) return;
       const c = readCode(f.code.value.trim());
-      if (!c) { msg.textContent = 'Pega el enlace entero del correo, o escribe el código.'; return }
+      if (!c) { msg.textContent = 'Escribe el código del correo, con todos sus números.'; return }
       busy = true; msg.textContent = 'Entrando…';
       const { error } = await sb.auth.verifyOtp(c);
       busy = false;
@@ -154,6 +153,8 @@
     f.querySelector('[data-back]').addEventListener('click', () => { f.email.value = email; step(''); msg.textContent = ''; f.email.focus() });
     try { if (sessionStorage.getItem('bk-gone')) { sessionStorage.removeItem('bk-gone'); msg.textContent = 'Tu cuenta y todos tus datos se han borrado.' } } catch (e) {}
     try { const p = JSON.parse(localStorage.getItem(KEY)); if (p && Date.now() - p.t < 36e5) step(p.email) } catch (e) {}
+    // «Entrar con Google» solo se ve cuando está activado en Supabase (google: true en config.js)
+    if (!CFG.google) for (const x of loginEl.querySelectorAll('.or,[data-g]')) x.style.display = 'none';
     loginEl.querySelector('[data-g]').addEventListener('click', async () => {
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
       if (error) msg.textContent = 'No se pudo entrar con Google: ' + error.message;

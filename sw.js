@@ -3,9 +3,9 @@
  *    de Supabase Storage con la sesión de quien ha entrado (solo cada persona ve los suyos).
  * 2) Guarda una copia de la app para que abra rápido y aunque no haya internet.
  */
-const VERSION = 'v26';
+const VERSION = 'v27';
 const SHELL = ['./', 'index.html', 'shim.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.svg'];
-const CDN = /^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com)\//;
+const CDN = /^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\//;
 let auth = null; // { url, key, token }
 
 self.addEventListener('install', e => {
