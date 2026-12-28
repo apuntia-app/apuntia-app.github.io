@@ -64,45 +64,108 @@
     loginEl = document.createElement('div');
     loginEl.id = 'bk-login';
     loginEl.innerHTML = `<style>
-      #bk-login{position:fixed;inset:0;z-index:99999;display:flex;overflow:auto;background:var(--bg,#f6f5fb);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink,#1d1b26);padding:20px}
-      #bk-login .bx{box-sizing:border-box;margin:auto;width:min(428px,100%);background:var(--card,#fff);border-radius:22px;padding:28px 24px;box-shadow:0 10px 40px rgba(40,30,90,.12);text-align:center}
-      #bk-login h1{font-size:26px;margin:0 0 4px}#bk-login p{margin:6px 0 18px;color:var(--mut,#6b6880)}
-      #bk-login input{width:100%;box-sizing:border-box;font:inherit;padding:12px 14px;border-radius:12px;border:1.5px solid rgba(0,0,0,.15);background:transparent;color:inherit}
-      #bk-login button{width:100%;font:inherit;font-weight:600;padding:12px;border-radius:12px;border:0;margin-top:10px;cursor:pointer}
-      #bk-login .pri{background:var(--acc,#6c4cf1);color:#fff}#bk-login .gh{background:transparent;border:1.5px solid rgba(0,0,0,.15);color:inherit}
-      #bk-login .or{margin:16px 0 6px;font-size:13px;color:var(--mut,#6b6880)}#bk-login .msg{min-height:1.4em;margin:12px 0 0;max-width:none;font-size:14px}
-      #bk-login [hidden]{display:none!important}#bk-login .s2 p b{color:var(--ink,#1d1b26);overflow-wrap:anywhere}
-      #bk-login .tip{margin:0 0 14px;padding:11px 13px;border-radius:12px;background:var(--pan,#efeafc);text-align:left;font-size:14px}
-      #bk-login .s2 label{display:block;text-align:left;font-size:14px;margin:0 0 6px;color:var(--ink,#1d1b26)}
-      #bk-login .two{display:flex;gap:8px}#bk-login .two button{font-size:14px;padding:12px 6px}
-      #bk-login .legal{font-size:12px;margin-top:16px;color:var(--mut,#6b6880)}
+      #bk-login{position:fixed;inset:0;z-index:99999;overflow:hidden auto;overscroll-behavior:contain;font:16px/1.45 Lexend,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--i);
+        --i:#1d1b26;--m:#5c5870;--c:#fff;--l:#dcd7f3;--f:#f6f4ff;--a:#4f46e5;--b1:#4338ca;--b2:#6d5cf0;--b3:#a78bfa;--er:#b91c1c;--ok:#15803d;background:var(--b1)}
+      .dark #bk-login{--i:#f1effa;--m:#b4b0c8;--c:#1c1b2b;--l:#3a3856;--f:#25243a;--a:#6d63f0;--b1:#17153a;--b2:#2a2566;--b3:#463c9c;--er:#fca5a5;--ok:#86efac}
+      #bk-login *{box-sizing:border-box}#bk-login [hidden]{display:none!important}#bk-login svg{display:block}
+      #bk-login .sea{position:fixed;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(90% 55% at 50% 0,var(--b3),transparent 70%),linear-gradient(180deg,var(--b2),var(--b1))}
+      #bk-login .sea i{position:absolute;bottom:-48px;border-radius:50%;border:1.5px solid rgba(255,255,255,.34);background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.42),rgba(255,255,255,.05) 46%);animation:bkup 16s linear infinite}
+      @keyframes bkup{0%{transform:translate3d(0,0,0);opacity:0}8%{opacity:.8}50%{transform:translate3d(14px,-55vh,0)}88%{opacity:.6}100%{transform:translate3d(-8px,-112vh,0);opacity:0}}
+      #bk-login .w{position:relative;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+      #bk-login .he{width:min(428px,100%);text-align:center;color:#fff}
+      #bk-login .lg{margin:0;font:800 44px/1 'Baloo 2',Lexend,sans-serif;letter-spacing:-.02em;color:#fff}#bk-login .lg i{font-style:normal;color:#facc15}
+      #bk-login .sl{margin:4px auto 0;max-width:19em;font-size:16.5px;font-weight:500;line-height:1.35;text-wrap:balance;color:#fff}
+      #bk-login .st{position:relative;height:150px;margin:10px auto -26px}
+      #bk-login .tn{position:absolute;left:50%;top:0;width:176px;height:176px;margin-left:-88px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.95) 34%,rgba(255,255,255,.4) 66%,transparent)}
+      .dark #bk-login .tn{background:radial-gradient(closest-side,rgba(214,208,255,.62) 34%,rgba(180,168,255,.24) 66%,transparent)}
+      #bk-login .tn>span{position:absolute;inset:8px;animation:bkfl 4.6s ease-in-out infinite}#bk-login .tn svg,#bk-login .tn img{width:100%;height:100%}
+      @keyframes bkfl{50%{transform:translate3d(0,-7px,0) rotate(1.500deg)}}
+      #bk-login .fc{position:absolute;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:14px;background:var(--c);color:var(--i);text-align:left;font-size:13px;line-height:1.25;font-weight:600;box-shadow:0 10px 26px rgba(20,12,80,.28)}
+      #bk-login .fc small{display:block;font-size:12px;font-weight:500;color:var(--m)}#bk-login .fc u{flex:none;width:10px;height:28px;border-radius:9px;background:var(--k)}
+      #bk-login .f1{left:6px;top:26px;transform:rotate(-6deg)}#bk-login .f2{right:0;top:52px;transform:rotate(5deg)}
+      #bk-login .bf{display:none}
+      #bk-login .bx{position:relative;width:min(428px,100%);background:var(--c);border-radius:28px;padding:26px 22px 20px;box-shadow:0 24px 60px rgba(20,12,80,.34)}
+      #bk-login h2{margin:0;font-size:23px;line-height:1.2;font-weight:700;letter-spacing:-.01em}#bk-login p{margin:5px 0 16px;max-width:none;text-wrap:pretty;color:var(--m);font-size:15.5px}#bk-login .s2 p b{color:var(--i);overflow-wrap:anywhere}
+      #bk-login label{display:block;margin:0 0 6px;font-size:14px;font-weight:600}
+      #bk-login .fi{position:relative}#bk-login .fi svg{position:absolute;left:15px;top:50%;width:22px;height:22px;margin-top:-11px;color:var(--m);pointer-events:none}
+      #bk-login input{width:100%;height:54px;font:inherit;font-size:17px;padding:0 16px 0 48px;border-radius:16px;border:2px solid var(--l);background:var(--f);color:var(--i);outline:0;-webkit-appearance:none;appearance:none}
+      #bk-login input::placeholder{color:var(--m);opacity:1}#bk-login input:focus{border-color:var(--a);background:var(--c)}
+      #bk-login #bk-code{padding:0 12px;height:62px;text-align:center}#bk-login #bk-code.n{font-size:28px;font-weight:700;letter-spacing:.2em;padding-left:calc(12px + .2em);font-variant-numeric:tabular-nums}
+      #bk-login button{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:54px;margin-top:12px;padding:8px 14px;font:inherit;font-weight:700;border:0;border-radius:16px;cursor:pointer;transition:transform .15s}#bk-login button:active{transform:scale(.975)}
+      #bk-login button svg{width:21px;height:21px}#bk-login .pri{background:var(--a);color:#fff;font-size:17px;box-shadow:0 8px 20px color-mix(in srgb,var(--a) 34%,transparent)}
+      #bk-login .bz .pri{opacity:.7;pointer-events:none}
+      #bk-login .gh{background:var(--f);color:var(--i);font-size:15px;min-height:46px}#bk-login :is(button,a):focus-visible{outline:3px solid #facc15;outline-offset:2px}
+      #bk-login .two{display:flex;gap:8px}#bk-login .two button{margin-top:10px;font-weight:600}
+      #bk-login .or{margin:14px 0 2px;text-align:center;font-size:14px;color:var(--m)}
+      #bk-login .msg{margin:12px 0 0;max-width:none;padding:0;border:0;background:none;text-wrap:balance;font-size:14.5px;font-weight:600;line-height:1.4;text-align:center;color:var(--m)}#bk-login .msg:empty{display:none}#bk-login .msg.er{color:var(--er)}#bk-login .msg.ok{color:var(--ok)}
+      #bk-login .legal{margin-top:14px;padding-top:13px;border-top:1px solid var(--l);font-size:12.5px;line-height:1.45;color:var(--m)}#bk-login .legal a{color:inherit;font-weight:600}
+      #bk-login .he>*,#bk-login .bx{animation:bkin .6s cubic-bezier(.2,.9,.3,1) both}#bk-login .st{animation-delay:.06s}#bk-login .bx{animation-delay:.12s}@keyframes bkin{from{transform:translate3d(0,26px,0);opacity:0}}
+      @media(max-width:359px){#bk-login .fc{font-size:11.5px;padding:7px 9px}#bk-login .fc small{font-size:11px}#bk-login .bx{padding:20px 16px 16px;border-radius:24px}#bk-login h2{font-size:20px}#bk-login .two button{font-size:14px;padding:6px}}
+      @media(max-width:819px) and (max-height:700px){#bk-login .st{height:96px}#bk-login .tn{width:122px;height:122px;margin-left:-61px}#bk-login .f1{top:0}#bk-login .f2{top:12px}#bk-login .w:has(.s2[hidden]) .st{height:140px}#bk-login .w:has(.s2[hidden]) .tn{width:166px;height:166px;margin-left:-83px}#bk-login .w:has(.s2[hidden]) .f1{top:18px}#bk-login .w:has(.s2[hidden]) .f2{top:44px}#bk-login .lg{font-size:34px}#bk-login .sl{display:none}#bk-login p{margin-bottom:12px}#bk-login #bk-code{height:54px}}
+      @media(max-width:819px) and (max-height:600px){#bk-login .w .st.st{display:none}#bk-login .lg{font-size:30px;margin-bottom:8px}#bk-login .w{padding-top:10px;padding-bottom:10px}#bk-login input,#bk-login #bk-code{height:48px}#bk-login button{min-height:46px;margin-top:9px}#bk-login .two button{min-height:42px;margin-top:8px}#bk-login .legal{margin-top:10px;padding-top:9px;font-size:12px;line-height:1.35}#bk-login .msg{margin-top:8px;font-size:13.5px}}
+      @media(min-width:820px){#bk-login .w{flex-direction:row;gap:clamp(28px,5vw,84px);padding:28px 36px}#bk-login .he{width:min(470px,46%);text-align:left}#bk-login .lg{font-size:62px}#bk-login .sl{margin:8px 0 0;max-width:17em;font-size:21px}
+        #bk-login .st{height:216px;margin:18px 0 20px}#bk-login .tn{width:232px;height:232px;margin-left:-116px;top:-8px}#bk-login .fc{font-size:14.5px;padding:11px 14px}#bk-login .f1{left:0;top:34px}#bk-login .f2{right:0;top:120px}
+        #bk-login .bf{display:grid;gap:11px;margin:0;padding:0;list-style:none}#bk-login .bf li{display:flex;align-items:center;gap:13px;font-size:16px;font-weight:500;line-height:1.35}#bk-login .bf svg{flex:none;width:40px;height:40px;padding:9px;border-radius:13px;background:rgba(255,255,255,.17)}
+        #bk-login .bx{width:min(428px,48%);padding:34px 30px 24px}#bk-login h2{font-size:26px}}
+      @media(min-width:820px) and (max-height:640px){#bk-login .st{height:150px;margin:8px 0 12px}#bk-login .tn{width:164px;height:164px;margin-left:-82px}#bk-login .f2{top:78px}#bk-login .lg{font-size:48px}#bk-login .sl{font-size:18px}}
+      @media(prefers-reduced-motion:reduce){#bk-login *{animation:none!important;transition:none!important}#bk-login .sea i{bottom:auto;top:calc(var(--n,1)*11%);opacity:.5}}
     </style>
-    <form class="bx" novalidate>
-      <h1>Apuntia Studio</h1>
-      <p class="in">Entra para guardar tus apuntes y verlos en todos tus aparatos.</p>
-      <div class="s1">
-        <input type="email" name="email" placeholder="Tu correo" aria-label="Tu correo" autocomplete="email" required>
-        <button class="pri" type="submit">Enviarme un código para entrar</button>
-        <div class="or">o bien</div>
-        <button class="gh" type="button" data-g>Entrar con Google</button>
-      </div>
-      <div class="s2" hidden>
-        <p>Te hemos enviado un código a <b></b>. Escríbelo aquí y ya estás dentro.</p>
-        <label for="bk-code">Código del correo</label>
-        <input id="bk-code" name="code" type="text" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="numeric" placeholder="Los números que te han llegado">
-        <button class="pri" type="submit">Entrar</button>
-        <div class="two"><button class="gh" type="button" data-re>Enviar otro</button><button class="gh" type="button" data-back>Cambiar correo</button></div>
-      </div>
-      <div class="msg" aria-live="polite"></div>
-      <div class="legal">Si tienes menos de 14 años, necesitas el permiso de tu padre, madre o tutor para crear una cuenta. Al entrar aceptas la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</div>
-    </form>`;
+    <div class="sea" aria-hidden="true"><i style="left:6%;width:16px;height:16px;animation-duration:13s;animation-delay:-2s"></i><i style="left:17%;width:34px;height:34px;animation-duration:19s;animation-delay:-9s"></i><i style="left:31%;width:10px;height:10px;animation-duration:11s;animation-delay:-6s"></i><i style="left:46%;width:22px;height:22px;animation-duration:17s;animation-delay:-13s"></i><i style="left:62%;width:12px;height:12px;animation-duration:12s;animation-delay:-4s"></i><i style="left:74%;width:40px;height:40px;animation-duration:21s;animation-delay:-16s"></i><i style="left:86%;width:18px;height:18px;animation-duration:14s;animation-delay:-8s"></i><i style="left:94%;width:28px;height:28px;animation-duration:18s;animation-delay:-1s"></i></div>
+    <div class="w">
+      <section class="he">
+        <h1 class="lg" aria-label="Apuntia Studio">apuntia<i>.</i></h1>
+        <div class="sl">Todo lo que tienes que estudiar, en un solo sitio.</div>
+        <div class="st" aria-hidden="true">
+          <div class="fc f1" style="--k:#f43f5e"><u></u><span>Examen<small>en 5 días</small></span></div>
+          <div class="tn"><span></span></div>
+          <div class="fc f2" style="--k:#10b981"><u></u><span>6 tarjetas<small>para repasar hoy</small></span></div>
+        </div>
+        <ul class="bf"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="4" width="13" height="13" rx="3"/><path d="M4 8v9a3 3 0 0 0 3 3h9"/></svg>Tarjetas que vuelven justo cuando toca repasarlas</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.500 3v4M15.500 3v4M9 15l2 2 4-4"/></svg>Un plan para cada semana, según tus exámenes</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></svg>Modo focus para estudiar sin distracciones</li></ul>
+      </section>
+      <form class="bx" novalidate>
+        <div class="in"><h2>Entra o crea tu cuenta</h2><p>Sin contraseñas: te mandamos un código al correo y ya está.</p></div>
+        <div class="s1">
+          <label for="bk-mail">Tu correo</label>
+          <div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.500 8 6 8-6"/></svg><input id="bk-mail" type="email" name="email" placeholder="nombre@correo.com" autocomplete="email" required></div>
+          <button class="pri" type="submit">Enviarme el código <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          <div class="or">o bien</div>
+          <button class="gh" type="button" data-g>Entrar con Google</button>
+        </div>
+        <div class="s2" hidden>
+          <h2>Mira tu correo</h2>
+          <p>Te hemos enviado un código a <b></b>.</p>
+          <label for="bk-code">Escribe el código</label>
+          <input id="bk-code" name="code" type="text" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="numeric" placeholder="Los números del correo">
+          <button class="pri" type="submit">Entrar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          <div class="two"><button class="gh" type="button" data-re>Enviar otro</button><button class="gh" type="button" data-back>Cambiar correo</button></div>
+        </div>
+        <div class="msg" aria-live="polite"></div>
+        <div class="legal">Si tienes menos de 14 años, necesitas el permiso de tu padre, madre o tutor para crear una cuenta. Al entrar aceptas la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</div>
+      </form>
+    </div>`;
     document.body.appendChild(loginEl);
     const f = loginEl.querySelector('form'), msg = loginEl.querySelector('.msg');
     const s1 = f.querySelector('.s1'), s2 = f.querySelector('.s2'), KEY = 'bk-otp';
     let email = '', busy = false;
+    const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    // Tinta pone una cara distinta según lo que pasa.
+    const tn = loginEl.querySelector('.tn>span');
+    const face = m => { try { tn.innerHTML = window.tinta(m) } catch (e) { if (!tn.firstChild) tn.innerHTML = '<img src="icons/icon-192.png" alt="" style="border-radius:50%">' } };
+    face('happy');
+    const say = (t, k = '') => {
+      msg.textContent = t; msg.className = 'msg ' + k;
+      if (k === 'er') { face('oops'); if (!calm) f.animate([{ transform: 'none' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], 320) }
+    };
+    const work = b => { busy = b; f.classList.toggle('bz', b) };
+    const move = go => { // la tarjeta cambia de tamaño: se desliza en vez de dar un salto
+      const L = [loginEl.querySelector('.he'), f], y = L.map(x => x.getBoundingClientRect().top); go(); if (calm) return;
+      const o = { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' };
+      L.forEach((x, i) => { const d = y[i] - x.getBoundingClientRect().top; if (d) x.animate([{ transform: `translate3d(0,${d}px,0)` }, { transform: 'none' }], o) });
+      for (const x of f.querySelectorAll(email ? '.s2>*' : '.in,.s1>*')) x.animate([{ transform: `translate3d(${email ? 30 : -30}px,0,0)`, opacity: 0 }, { transform: 'none', opacity: 1 }], o);
+    };
     // Se recuerda el correo: al ir a mirar el buzón, el móvil puede cerrar la app.
     const step = to => {
-      email = to; s1.hidden = f.querySelector('.in').hidden = !!to; s2.hidden = !to; f.code.value = ''; s2.querySelector('p b').textContent = to;
+      email = to; s1.hidden = f.querySelector('.in').hidden = !!to; s2.hidden = !to; f.code.value = ''; f.code.className = ''; s2.querySelector('p b').textContent = to;
       try { to ? localStorage.setItem(KEY, JSON.stringify({ email: to, t: Date.now() })) : localStorage.removeItem(KEY) } catch (e) {}
     };
     const why = er => {
@@ -114,11 +177,12 @@
       return 'No se pudo: ' + er.message;
     };
     async function send(to) {
-      if (busy) return; busy = true; msg.textContent = 'Enviando…';
+      if (busy) return; work(true); say('Enviando…');
       const { error } = await sb.auth.signInWithOtp({ email: to, options: { emailRedirectTo: location.origin + location.pathname } });
-      busy = false;
-      if (error) { msg.textContent = why(error); return }
-      step(to); msg.textContent = '¡Enviado! Si no lo ves, mira en spam.';
+      work(false);
+      if (error) { say(why(error), 'er'); return }
+      const nuevo = email !== to; nuevo ? move(() => step(to)) : step(to);
+      say('¡Enviado! Si no lo ves, mira en spam.', 'ok'); face('party'); if (matchMedia('(pointer:fine)').matches) f.code.focus({ preventScroll: true });
     }
     // Saca del enlace del correo su clave de un solo uso (algunos correos envuelven el enlace en otro).
     function readCode(v) {
@@ -134,33 +198,39 @@
     async function enter() {
       if (busy) return;
       const c = readCode(f.code.value.trim());
-      if (!c) { msg.textContent = 'Escribe el código del correo, con todos sus números.'; return }
-      busy = true; msg.textContent = 'Entrando…';
+      if (!c) { say('Escribe el código del correo, con todos sus números.', 'er'); return }
+      work(true); say('Entrando…');
       const { error } = await sb.auth.verifyOtp(c);
-      busy = false;
-      if (error) { msg.textContent = why(error); f.code.value = ''; return }
+      work(false);
+      if (error) { say(why(error), 'er'); f.code.value = ''; f.code.className = ''; return }
       try { localStorage.removeItem(KEY) } catch (e) {}
     }
     f.addEventListener('submit', e => {
       e.preventDefault();
       if (email) return enter();
       const to = f.email.value.trim();
-      if (!/^\S+@\S+\.\S+$/.test(to)) { msg.textContent = 'Escribe un correo válido.'; return }
+      if (!/^\S+@\S+\.\S+$/.test(to)) { say('Escribe un correo válido.', 'er'); return }
       send(to);
     });
+    f.code.addEventListener('input', () => { f.code.className = /^[\d\s-]{1,12}$/.test(f.code.value) ? 'n' : '' });
     f.code.addEventListener('paste', () => setTimeout(() => { if (readCode(f.code.value.trim())) enter() }, 0));
     f.querySelector('[data-re]').addEventListener('click', () => send(email));
-    f.querySelector('[data-back]').addEventListener('click', () => { f.email.value = email; step(''); msg.textContent = ''; f.email.focus() });
-    try { if (sessionStorage.getItem('bk-gone')) { sessionStorage.removeItem('bk-gone'); msg.textContent = 'Tu cuenta y todos tus datos se han borrado.' } } catch (e) {}
+    f.querySelector('[data-back]').addEventListener('click', () => { f.email.value = email; move(() => step('')); say(''); face('happy'); f.email.focus({ preventScroll: true }) });
+    try { if (sessionStorage.getItem('bk-gone')) { sessionStorage.removeItem('bk-gone'); say('Tu cuenta y todos tus datos se han borrado.', 'ok') } } catch (e) {}
     try { const p = JSON.parse(localStorage.getItem(KEY)); if (p && Date.now() - p.t < 36e5) step(p.email) } catch (e) {}
     // «Entrar con Google» solo se ve cuando está activado en Supabase (google: true en config.js)
     if (!CFG.google) for (const x of loginEl.querySelectorAll('.or,[data-g]')) x.style.display = 'none';
     loginEl.querySelector('[data-g]').addEventListener('click', async () => {
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
-      if (error) msg.textContent = 'No se pudo entrar con Google: ' + error.message;
+      if (error) say('No se pudo entrar con Google: ' + error.message, 'er');
     });
   }
-  function hideLogin() { loginEl?.remove(); loginEl = null }
+  function hideLogin() {
+    const x = loginEl; loginEl = null; if (!x) return;
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return x.remove();
+    x.style.pointerEvents = 'none'; x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease', fill: 'forwards' }).onfinish = () => x.remove();
+    setTimeout(() => x.remove(), 600);
+  }
 
   /* ---------- botón de cuenta (correo + cerrar sesión) ---------- */
   function accountButton() {
