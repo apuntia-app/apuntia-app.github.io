@@ -112,7 +112,7 @@
       @media(max-width:359px){#bk-login .tr{gap:0}#bk-login .tr>span{width:100px;height:100px}#bk-login .tr{height:108px}#bk-login .bx{padding:20px 16px 16px;border-radius:24px}#bk-login h2{font-size:20px}#bk-login .two button{font-size:14px;padding:6px}}
       @media(max-width:819px) and (max-height:700px){#bk-login .st{margin:6px auto 12px}#bk-login .tr{height:104px}#bk-login .tr>span{width:96px;height:96px}#bk-login .lb{margin-top:7px}#bk-login .w:has(.s1[hidden]) .tr{height:84px}#bk-login .w:has(.s1[hidden]) .tr>span{width:78px;height:78px}#bk-login .w:has(.s1[hidden]) .st{margin:2px auto 8px}#bk-login .lg{font-size:34px}#bk-login .sl{display:none}#bk-login p{margin-bottom:12px}#bk-login #bk-code{height:54px}}
       @media(max-width:819px) and (max-height:600px){#bk-login .w .st.st{display:none}#bk-login .lg{font-size:30px;margin-bottom:8px}#bk-login .w{padding-top:10px;padding-bottom:10px}#bk-login input,#bk-login #bk-code{height:48px}#bk-login button{min-height:46px;margin-top:9px}#bk-login .two button{min-height:42px;margin-top:8px}#bk-login .legal{margin-top:10px;padding-top:9px;font-size:12px;line-height:1.35}#bk-login .msg{margin-top:8px;font-size:13.5px}}
-      @media(max-width:819px){#bk-login .w:has(.s1[hidden]) .sl{display:none}}
+      @media(max-width:819px){#bk-login .w:has(.s1[hidden]) :is(.sl,.lb){display:none}}
       @media(min-width:820px){#bk-login .w{flex-direction:row;gap:clamp(28px,5vw,84px);padding:28px 36px}#bk-login .he{width:min(470px,46%);text-align:left}#bk-login .lg{font-size:62px}#bk-login .sl{margin:8px 0 0;max-width:17em;font-size:21px}
         #bk-login .st{margin:26px 0 26px}#bk-login .tr{height:168px;justify-content:flex-start;gap:4px}#bk-login .tr>span{width:152px;height:152px}#bk-login .lb{height:50px;margin-top:14px}#bk-login .lb span{font-size:16px}#bk-login .lb b{font-size:20px}
         #bk-login .bf{display:grid;gap:11px;margin:0;padding:0;list-style:none}#bk-login .bf li{display:flex;align-items:center;gap:13px;font-size:16px;font-weight:500;line-height:1.35}#bk-login .bf svg{flex:none;width:40px;height:40px;padding:9px;border-radius:13px;background:rgba(255,255,255,.17)}
@@ -142,7 +142,7 @@
         </div>
         <div class="s2" hidden>
           <h2>Mira tu correo</h2>
-          <p>Te hemos enviado un código a <b></b>.</p>
+          <p>Te hemos enviado un código a <b></b>. Si el correo trae un enlace, púlsalo y entras directamente.</p>
           <label for="bk-code">Escribe el código</label>
           <input id="bk-code" name="code" type="text" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="numeric" placeholder="Los números del correo">
           <button class="pri" type="submit">Entrar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
