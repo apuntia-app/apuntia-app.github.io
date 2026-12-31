@@ -1,16 +1,18 @@
 /* Apuntia Studio · Service Worker
  * 1) La app pide los archivos (fotos, PDFs) a la dirección _blob/<id>: aquí los traemos
  *    de Supabase Storage con la sesión de quien ha entrado (solo cada persona ve los suyos).
- * 2) Guarda una copia de la app para que abra rápido y aunque no haya internet.
+ * 2) Guarda una copia de la app: se abre con ella al momento, y la versión nueva se baja por detrás.
+ *    Ojo: al cambiar cualquier archivo de SHELL hay que subir VERSION, o nadie verá el cambio.
  * 3) Enseña los avisos que llegan con la app cerrada.
  */
-const VERSION = 'v38';
+const VERSION = 'v39';
 const SHELL = ['./', 'index.html', 'shim.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.svg'];
 const CDN = /^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\//;
 let auth = null; // { url, key, token }
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open('shell-' + VERSION).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));
+  // Se baja todo de una vez y sin copias viejas. Si algo falla, sigue la versión anterior y se prueba otro día.
+  e.waitUntil(caches.open('shell-' + VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== 'shell-' + VERSION && k !== 'cdn') await caches.delete(k);
@@ -59,7 +61,14 @@ async function blob(id) {
   return r;
 }
 
-// Primero internet (para tener siempre la última versión); si no hay, la copia guardada.
+// La app en sí: la copia guardada, toda de la misma versión. Si falta, se va a internet.
+const RAIZ = new URL('./', self.location).pathname;
+const deLaApp = u => { const p = u.pathname.startsWith(RAIZ) ? u.pathname.slice(RAIZ.length) : null; return p === '' || p === 'index.html' ? './' : SHELL.includes(p) ? p : null };
+async function shellFirst(req, f) {
+  const hit = await (await caches.open('shell-' + VERSION)).match(f);
+  return hit || networkFirst(req);
+}
+// Lo demás, primero internet (para tener siempre la última versión); si no hay, la copia guardada.
 async function networkFirst(req) {
   const c = await caches.open('shell-' + VERSION);
   try {
@@ -87,6 +96,8 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url);
   if (u.origin === location.origin && u.pathname.includes('/_blob/')) {
     e.respondWith(blob(decodeURIComponent(u.pathname.split('/_blob/')[1] || '')));
+  } else if (u.origin === location.origin && deLaApp(u) !== null) {
+    e.respondWith(shellFirst(req, deLaApp(u)));
   } else if (u.origin === location.origin) {
     e.respondWith(networkFirst(req));
   } else if (CDN.test(req.url)) {

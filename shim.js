@@ -627,9 +627,9 @@
   }
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(e => console.warn('SW', e));
-    // Si llega una versión nueva de la app, recargar una vez para verla.
-    let hadCtrl = !!navigator.serviceWorker.controller, reloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl && !reloaded) { reloaded = true; location.reload() } hadCtrl = true });
+    // La app se abre con la copia guardada. Si mientras llega una versión nueva, se avisa con un botón (y si no, entra sola la próxima vez).
+    let hadCtrl = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl) try { window.apNueva?.() } catch (e) {} hadCtrl = true });
     navigator.serviceWorker.addEventListener('controllerchange', tellSW);
     navigator.serviceWorker.addEventListener('message', e => {
       if (e.data?.type === 'bk-need-auth') {
@@ -875,6 +875,11 @@
         default: return null;
       }
     },
+  };
+  // «Algo ha fallado»: se manda sin la sesión, para no saber de quién es (supabase/fallos.sql).
+  if (configured) window.apFallo = async d => {
+    const r = await fetch(CFG.supabaseUrl + '/rest/v1/rpc/fallo_nuevo', { method: 'POST', credentials: 'omit', headers: { apikey: CFG.supabaseAnonKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ p: { t: d.t, x: d.x, ap: d.ap, pa: d.pa, es: d.es, si: d.si, er: d.er } }) });
+    if (!r.ok) throw new Error('fallo ' + r.status);
   };
   window.balukiSignOut = () => sb && signOut();
   // Pasar de «sin cuenta» a tener cuenta: se vuelve a la pantalla de entrar y, al entrar, se sube lo de este móvil (bloque «Play Store» de index.html).

@@ -9,6 +9,7 @@ App de estudio: apuntes, calendario, agenda, chat con IA, dosier PDF, mapas ment
 | `shim.js` | El "puente": da a la app lo que antes le daba Claude (cuentas, datos, archivos, descargas y dictado), usando Supabase y el navegador. |
 | `config.js` | Aquí van la dirección y la clave pública de Supabase. |
 | `sw.js` | Service Worker: trae tus fotos y PDFs de Supabase con tu sesión. |
+| `supabase/fallos.sql` | Tabla para los avisos de «Algo ha fallado»: la web solo puede añadir, no leer. |
 | `supabase/schema.sql` | Crea la base de datos, las reglas de seguridad y los planes (gratis y Pro) y el contador de uso de la IA. |
 | `manifest.webmanifest`, `icons/` | Nombre, colores e iconos para instalar la app en el móvil o el ordenador. |
 | `privacidad.html` | Política de privacidad (**borrador**: revisar y rellenar antes de publicar). |
@@ -87,6 +88,10 @@ Para quitarlo: `delete from plans where user_id = (select id from auth.users whe
 
 **Cuánto cuesta (cálculo, sin medir todavía con uso real):** una pizarra con apuntes largos sale por unos 0,002 $ en el plan gratis
 y unos 0,05 $ en el Pro.
+
+## Paso 3a · Avisos de «Algo ha fallado» (gratis, sin claves)
+Supabase → **SQL Editor** → *New query* → pega `supabase/fallos.sql` → **Run**. Se leen en **Table Editor → fallos**.
+Llegan sin nombre, correo ni cuenta, y se borran solos a los 90 días. Mientras no se ejecute, los avisos esperan en el aparato de cada persona.
 
 ## Paso 3b · Avisos con la app cerrada (gratis, sin claves)
 1. Supabase → **SQL Editor** → *New query* → pega `supabase/avisos.sql` → **Run**. (Si tu proyecto no es el de `config.js`, cambia antes la dirección que hay en el punto 3 del archivo.)
