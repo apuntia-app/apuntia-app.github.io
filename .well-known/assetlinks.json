@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.apuntia.studio",
+      "sha256_cert_fingerprints": [
+        "57:2E:36:75:99:2D:33:EC:8C:17:79:9A:F5:19:55:D3:22:C1:47:6A:BD:F2:A1:C4:F4:89:84:4F:81:CD:B5:6B"
+      ]
+    }
+  }
+]

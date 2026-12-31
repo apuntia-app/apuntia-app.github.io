@@ -9,6 +9,21 @@
   if (window.claude) return; // dentro de Claude no hace falta el puente
 
   const CFG = window.BALUKI_CONFIG || {};
+  /* ---------- app de Android (Play Store) ----------
+   * La app de Android abre esta misma web con ?app=play. Aquí se nota para enseñar la versión de la tienda (bloque «Play Store» de index.html).
+   * La marca va por pestaña; la de localStorage solo cuenta si se ve sin la barra del navegador, porque Chrome comparte ese almacén. */
+  const tienda = (() => {
+    try {
+      const u = new URL(location.href), solo = matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
+      if (u.searchParams.get('app') === 'play' || /^android-app:\/\/com\.apuntia\.studio/.test(document.referrer)) {
+        sessionStorage.setItem('ap-tda', '1'); localStorage.setItem('ap-tda', '1');
+        u.searchParams.delete('app'); history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+      }
+      return sessionStorage.getItem('ap-tda') === '1' || (solo && localStorage.getItem('ap-tda') === '1');
+    } catch (e) { return false }
+  })();
+  if (tienda) { document.documentElement.classList.add('tda'); window.apTienda = true }
+  const sinCuenta = () => { try { return tienda && localStorage.getItem('ap-sin') === '1' } catch (e) { return false } };
   const SB_VER = '2.120.1';
   const SB_SRC = [
     'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@' + SB_VER + '/dist/umd/supabase.min.js',
@@ -52,7 +67,9 @@
   const loginWaiters = [];
   async function needSession() {
     const c = await ready; if (!c) return null;
+    if (tienda) await edadOk();
     if (session) return session;
+    if (sinCuenta()) return null;
     showLogin();
     return new Promise(ok => loginWaiters.push(ok));
   }
@@ -127,7 +144,7 @@
         <div class="sl">Tu app de estudio, a la medida de tu curso.</div>
         <div class="st" aria-hidden="true">
           <div class="tr"><span class="k" data-w="k"><b></b></span><span class="j" data-w="j"><b></b></span><span class="p" data-w="p"><b></b></span></div>
-          <div class="lb"><span class="k"><b>Divertido</b>De 5.º de Primaria a 2.º de ESO</span><span class="j"><b>Intermedio</b>3.º y 4.º de ESO</span><span class="p"><b>Atlas</b>Bachillerato, FP y universidad</span></div>
+          <div class="lb"><span class="k"><b>Divertido</b>${tienda ? 'Con Tinta y sus islas' : 'De 5.º de Primaria a 2.º de ESO'}</span><span class="j"><b>Intermedio</b>3.º y 4.º de ESO</span><span class="p"><b>Atlas</b>Bachillerato, FP y universidad</span></div>
         </div>
         <ul class="bf"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="4" width="13" height="13" rx="3"/><path d="M4 8v9a3 3 0 0 0 3 3h9"/></svg>Tarjetas que vuelven justo cuando toca repasarlas</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.500 3v4M15.500 3v4M9 15l2 2 4-4"/></svg>Un plan para cada semana, según tus exámenes</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></svg>Modo focus para estudiar sin distracciones</li></ul>
       </section>
@@ -149,7 +166,8 @@
           <div class="two"><button class="gh" type="button" data-re>Enviar otro</button><button class="gh" type="button" data-back>Cambiar correo</button></div>
         </div>
         <div class="msg" aria-live="polite"></div>
-        <div class="legal">Si tienes menos de 14 años, necesitas el permiso de tu padre, madre o tutor para crear una cuenta. Al entrar aceptas la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</div>
+        ${tienda ? '<button class="gh sin" type="button">Usar sin cuenta</button>' : ''}
+        <div class="legal">${tienda ? 'Sin cuenta, todo se guarda solo en este dispositivo. Puedes crearla más adelante.' : 'Si tienes menos de 14 años, necesitas el permiso de tu padre, madre o tutor para crear una cuenta.'} Al entrar aceptas la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</div>
       </form>
     </div>`;
     document.body.appendChild(loginEl);
@@ -235,11 +253,55 @@
     f.querySelector('[data-back]').addEventListener('click', () => { f.email.value = email; move(() => step('')); say(''); face('happy'); f.email.focus({ preventScroll: true }) });
     try { if (sessionStorage.getItem('bk-gone')) { sessionStorage.removeItem('bk-gone'); say('Tu cuenta y todos tus datos se han borrado.', 'ok') } } catch (e) {}
     try { const p = JSON.parse(localStorage.getItem(KEY)); if (p && Date.now() - p.t < 36e5) step(p.email) } catch (e) {}
+    loginEl.querySelector('.sin')?.addEventListener('click', () => {
+      try { localStorage.setItem('ap-sin', '1') } catch (e) {}
+      hideLogin(); loginWaiters.splice(0).forEach(ok => ok(null));
+    });
     // «Entrar con Google» solo se ve cuando está activado en Supabase (google: true en config.js)
     if (!CFG.google) for (const x of loginEl.querySelectorAll('.or,[data-g]')) x.style.display = 'none';
     loginEl.querySelector('[data-g]').addEventListener('click', async () => {
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
       if (error) say('No se pudo entrar con Google: ' + error.message, 'er');
+    });
+  }
+  /* ---------- edad (solo en la app de Android) ----------
+   * Se pregunta de forma neutra y solo se guarda si puede pasar o no: ni el mes ni el año. */
+  let edadP = null;
+  function edadOk() {
+    const K = 'ap-edad'; let v = null; try { v = localStorage.getItem(K) } catch (e) {}
+    if (v === 'si') return Promise.resolve();
+    if (v && Date.now() - +v.split(':')[1] > 31 * 864e5) v = null; // quien no llegaba puede volver a contestar al mes siguiente
+    return edadP ||= new Promise(ok => {
+      const d = document.createElement('div'); d.id = 'bk-edad'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'bk-edad-h');
+      const hoy = new Date(), Y = hoy.getFullYear(), M = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+      d.innerHTML = `<style>
+        #bk-edad{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:20px;overflow:auto;background:radial-gradient(90% 55% at 50% 0,#8b7cf6,transparent 70%),linear-gradient(180deg,#5b4bea,#3730a3);font:16px/1.45 Lexend,system-ui,Roboto,sans-serif;color:#1d1b26}
+        #bk-edad *{box-sizing:border-box}#bk-edad .c{width:min(420px,100%);padding:26px 22px 22px;border-radius:28px;background:#fff;text-align:center;box-shadow:0 24px 60px rgba(15,10,60,.35)}
+        #bk-edad .t{width:112px;height:112px;margin:0 auto 6px}#bk-edad .t svg{width:100%;height:100%}#bk-edad h1{margin:0 0 6px;font-size:23px;line-height:1.2}#bk-edad p{margin:0 0 16px;color:#5c5870;max-width:none}
+        #bk-edad .f{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;text-align:left}#bk-edad label{font-size:14px;font-weight:600}#bk-edad select{display:block;width:100%;height:54px;margin-top:6px;padding:0 12px;border:1.5px solid #dcd7f3;border-radius:16px;background:#f6f4ff;color:inherit;font:inherit;font-size:17px}
+        #bk-edad button{width:100%;min-height:54px;margin-top:16px;border:0;border-radius:16px;background:#4f46e5;color:#fff;font:inherit;font-size:17px;font-weight:700}#bk-edad button:disabled{opacity:.45}
+        #bk-edad :is(select,button):focus-visible{outline:3px solid #facc15;outline-offset:2px}#bk-edad small{display:block;margin-top:14px;font-size:13px;color:#5c5870}
+        .dark #bk-edad{background:radial-gradient(90% 55% at 50% 0,#463c9c,transparent 70%),linear-gradient(180deg,#2a2566,#17153a);color:#f1effa}.dark #bk-edad .c{background:#1c1b2b}.dark #bk-edad :is(p,small){color:#b4b0c8}.dark #bk-edad select{background:#25243a;border-color:#3a3856}.dark #bk-edad button{background:#6d63f0}
+      </style><div class="c"></div>`;
+      const c = d.querySelector('.c'), cara = m => { try { return window.tintaDe(m, 'j') } catch (e) { return '' } };
+      const no = () => { c.innerHTML = `<div class="t" aria-hidden="true">${cara('wink')}</div><h1 id="bk-edad-h" tabindex="-1">Todavía no puedes usarla</h1><p>Apuntia es para estudiantes un poco más mayores. ¡Te esperamos dentro de un tiempo!</p>`; c.querySelector('h1').focus() };
+      if (v) no();
+      else {
+        c.innerHTML = `<div class="t" aria-hidden="true">${cara('happy')}</div><h1 id="bk-edad-h">¿Cuándo naciste?</h1><p>Lo necesitamos para saber si puedes usar la app.</p>
+          <form><div class="f"><label>Mes<select name="m" required><option value="">Elige</option>${M.map((x, i) => `<option value="${i}">${x}</option>`).join('')}</select></label><label>Año<select name="y" required><option value="">Elige</option>${Array.from({ length: 90 }, (_, i) => `<option>${Y - i}</option>`).join('')}</select></label></div>
+          <button disabled>Continuar</button></form><small>No guardamos tu fecha: solo si puedes entrar o no.</small>`;
+        const f = c.querySelector('form'), b = f.querySelector('button');
+        f.addEventListener('change', () => { b.disabled = !(f.m.value && f.y.value) });
+        f.addEventListener('submit', e => {
+          e.preventDefault(); if (!f.m.value || !f.y.value) return;
+          // sin el día no se sabe si ya los ha cumplido este mes: se cuenta desde el mes siguiente
+          const si = (Y - +f.y.value) * 12 + hoy.getMonth() - +f.m.value > 14 * 12;
+          try { localStorage.setItem(K, si ? 'si' : 'no:' + Date.now()) } catch (e) {}
+          if (!si) return no();
+          d.remove(); ok();
+        });
+      }
+      document.body.appendChild(d);
     });
   }
   function hideLogin() {
@@ -249,6 +311,30 @@
     setTimeout(() => x.remove(), 600);
   }
 
+  /* El menú de la cuenta se abre por encima de todo: la cabecera recorta lo que sobresale. */
+  function menuCuenta(w, btn, pop) {
+    const alto = typeof pop.showPopover === 'function'; if (alto) pop.popover = 'manual';
+    const ver = v => {
+      if (v === !pop.hidden) return;
+      pop.hidden = !v; btn.setAttribute('aria-expanded', String(v));
+      if (!alto) return;
+      if (v) { const r = btn.getBoundingClientRect(); pop.style.cssText = `position:fixed;inset:${Math.round(r.bottom + 8)}px ${Math.max(10, Math.round(document.documentElement.clientWidth - r.right))}px auto auto;margin:0;height:auto`; pop.showPopover() }
+      else try { pop.hidePopover() } catch (e) {}
+    };
+    btn.addEventListener('click', e => { e.stopPropagation(); ver(pop.hidden) });
+    document.addEventListener('click', e => { if (!w.contains(e.target)) ver(false) });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { e.preventDefault(); e.stopImmediatePropagation(); ver(false); btn.focus() } }, true);
+    addEventListener('scroll', () => ver(false), { passive: true }); addEventListener('resize', () => ver(false));
+    return ver;
+  }
+  window.apMenuCuenta = menuCuenta;
+  // Con el botón de la cuenta, en móviles estrechos el nombre de la app no cabe al lado: se queda solo el logo.
+  function cabeceraCuenta() {
+    const e = document.createElement('style'), H = '.hrow.hrow.hrow:has(#bk-acct)', no = '{position:absolute!important;opacity:0!important;pointer-events:none}';
+    e.textContent = `@media(max-width:410px){html:not(.pro) body.inner ${H} .brand .bn${no}}@media(max-width:376px){html.pro ${H} .brand .bn{font-size:28px!important}html:not(.pro) ${H} .hello{display:block!important;padding:5px 11px!important}html:not(.pro) ${H} .hello svg{display:none}${H} .hello{font-size:12px!important;text-overflow:ellipsis}}@media(max-width:350px){html.pro ${H} .brand .bn{font-size:22px!important}html.pro body.inner ${H} .brand .bn${no}}`;
+    document.head.append(e);
+  }
+  window.apCabeceraCuenta = cabeceraCuenta;
   /* ---------- botón de cuenta (correo + cerrar sesión) ---------- */
   function accountButton() {
     if (document.getElementById('bk-acct') || !session) return;
@@ -282,11 +368,11 @@
     const btn = w.querySelector('button'), pop = w.querySelector('.pop');
     btn.textContent = (email[0] || '?').toUpperCase();
     pop.querySelector('p').textContent = email;
-    btn.addEventListener('click', e => { e.stopPropagation(); pop.hidden = !pop.hidden; btn.setAttribute('aria-expanded', String(!pop.hidden)) });
-    document.addEventListener('click', e => { if (!w.contains(e.target)) { pop.hidden = true; btn.setAttribute('aria-expanded', 'false') } });
-    pop.querySelector('.mp').addEventListener('click', () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); planDialog(btn) });
+    const ver = menuCuenta(w, btn, pop);
+    pop.querySelector('.mp').addEventListener('click', () => { ver(false); planDialog(btn) });
     pop.querySelector('.out').addEventListener('click', () => { if (confirm('¿Cerrar sesión en este aparato?')) signOut() });
-    pop.querySelector('.del').addEventListener('click', () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); deleteDialog(btn) });
+    pop.querySelector('.del').addEventListener('click', () => { ver(false); deleteDialog(btn) });
+    cabeceraCuenta();
     // Se pone con los demás botones de arriba a la derecha (sin taparlos).
     const ha = document.querySelector('.hacts');
     if (ha) ha.appendChild(w); else host.appendChild(w);
@@ -741,19 +827,57 @@
     async guarda(lista) { const { data, error } = await sb.rpc('push_set', { p_jobs: lista }); if (error) throw error; return data },
   };
 
+  /* ---------- de «sin cuenta» a tener cuenta ----------
+   * Antes de abrir la app se sube lo que había en este dispositivo. Lo que ya tenga la cuenta manda.
+   * Si algo falla se queda aquí guardado y se vuelve a intentar la próxima vez. */
+  async function subeLocal() {
+    let L; try { if (!localStorage.getItem('ap-sube')) return; L = JSON.parse(localStorage.getItem('pe-data') || '[]') } catch (e) { return }
+    const uid = session.user.id, fin = () => { for (const k of ['ap-sube', 'pe-data']) localStorage.removeItem(k); try { indexedDB.deleteDatabase('apuntia-files') } catch (e) {} };
+    if (!L.length) return fin();
+    const w = document.createElement('div'); w.setAttribute('role', 'status');
+    w.style.cssText = 'position:fixed;inset:0;z-index:99998;display:grid;place-items:center;align-content:center;gap:10px;padding:24px;text-align:center;background:linear-gradient(180deg,#5b4bea,#3730a3);color:#fff;font:600 18px/1.4 Lexend,system-ui,sans-serif';
+    let cara = ''; try { cara = window.tintaDe('focus', 'j') } catch (e) {}
+    w.innerHTML = `<div style="width:120px" aria-hidden="true">${cara}</div><div>Guardando lo tuyo en tu cuenta…</div>`; document.body.append(w);
+    try {
+      const ya = new Set();
+      for (let i = 0; ; i += 1000) { const { data, error } = await sb.from('docs').select('id').eq('user_id', uid).range(i, i + 999); if (error) throw error; data.forEach(r => ya.add(r.id)); if (data.length < 1000) break }
+      const falta = [], listo = [];
+      for (const [id, v] of L) {
+        if (ya.has(id)) continue;
+        const x = structuredClone(v);
+        try {
+          for (const o of [x, ...(Array.isArray(x?.slides) ? x.slides : [])]) if (/^local-/.test(o?.aid || '')) {
+            const f = await idbDo('readonly', st => st.get(o.aid)); if (!f?.blob) continue;
+            o.aid = (await assets.upload(new File([f.blob], o.aid, { type: f.type || f.blob.type }))).id;
+          }
+          listo.push([id, v, x]);
+        } catch (e) { falta.push([id, v]) }
+      }
+      for (let i = 0; i < listo.length; i += 100) {
+        const T = listo.slice(i, i + 100), { error } = await sb.from('docs').upsert(T.map(([id, , data]) => ({ user_id: uid, id, data, updated_at: new Date().toISOString() })));
+        if (error) falta.push(...T.map(([id, v]) => [id, v]));
+      }
+      if (falta.length) localStorage.setItem('pe-data', JSON.stringify(falta)); else fin();
+    } catch (e) { console.warn('No se pudo subir lo de este dispositivo; se reintenta al volver a abrir.', e) }
+    w.remove();
+  }
+
   /* ---------- window.claude ---------- */
   window.claude = {
     async use(name) {
       switch (name) {
-        case 'db': { const s = await needSession(); if (!s) return null; await swReady(); accountButton(); return db }
+        case 'db': { const s = await needSession(); if (!s) return null; await subeLocal(); await swReady(); accountButton(); return db }
         case 'user': { const s = await needSession(); return s ? { id: async () => s.user.id, email: async () => s.user.email, signOut } : null }
-        case 'assets': { if (!configured) { await swReady(); return localAssets } return (await needSession()) ? assets : null }
+        case 'assets': { if (!configured || (await ready, !session && sinCuenta())) { await swReady(); return localAssets } return (await needSession()) ? assets : null }
         case 'downloads': return downloads;
         case 'dictation': return dictation;
-        case 'sample': return (await needSession()) ? sample : null;
+        case 'sample': return CFG.ia && !tienda && (await needSession()) ? sample : null; // en la app de Android, de momento, sin IA
         default: return null;
       }
     },
   };
   window.balukiSignOut = () => sb && signOut();
+  // Pasar de «sin cuenta» a tener cuenta: se vuelve a la pantalla de entrar y, al entrar, se sube lo de este móvil (bloque «Play Store» de index.html).
+  window.apSinCuenta = sinCuenta;
+  window.apCrearCuenta = () => { try { localStorage.removeItem('ap-sin'); localStorage.setItem('ap-sube', '1') } catch (e) {} location.reload() };
 })();
