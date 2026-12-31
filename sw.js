@@ -4,7 +4,7 @@
  * 2) Guarda una copia de la app para que abra rápido y aunque no haya internet.
  * 3) Enseña los avisos que llegan con la app cerrada.
  */
-const VERSION = 'v35';
+const VERSION = 'v36';
 const SHELL = ['./', 'index.html', 'shim.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.svg'];
 const CDN = /^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\//;
 let auth = null; // { url, key, token }
