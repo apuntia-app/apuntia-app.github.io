@@ -88,6 +88,18 @@ Para quitarlo: `delete from plans where user_id = (select id from auth.users whe
 **Cuánto cuesta (cálculo, sin medir todavía con uso real):** una pizarra con apuntes largos sale por unos 0,002 $ en el plan gratis
 y unos 0,05 $ en el Pro.
 
+## Paso 3b · Avisos con la app cerrada (gratis, sin claves)
+1. Supabase → **SQL Editor** → *New query* → pega `supabase/avisos.sql` → **Run**. (Si tu proyecto no es el de `config.js`, cambia antes la dirección que hay en el punto 3 del archivo.)
+2. Supabase → **Edge Functions** → *Deploy a new function* → *Via Editor*. Nombre: `push`. Borra el ejemplo, pega `supabase/functions/push/index.ts` → **Deploy function**.
+   Con la herramienta: `npx supabase functions deploy push --no-verify-jwt`.
+3. En los ajustes de esa función, apaga **Verify JWT** y guarda. La base de datos se identifica con un secreto propio, que se crea solo.
+4. Espera un minuto (la función crea sus claves), recarga la app y activa los avisos en **Ajustes → Avisos con la app cerrada**. Ahí hay un botón para enviarte uno de prueba.
+
+Cómo va: la app calcula los avisos de las próximas dos semanas y los guarda en `push_jobs`; cada minuto la base de datos mira si toca alguno
+y solo entonces llama a la función. Los avisos van cifrados. En iPhone y iPad hace falta tener la app en la pantalla de inicio (iOS 16.4 o más).
+
+**Si no llegan:** `select * from net._http_response order by created desc limit 5;` en el SQL Editor. Un 401 es que *Verify JWT* sigue encendido; un 404, que la función no se llama `push`.
+
 ## Paso 4 · Publicar la web (lo hace un adulto)
 1. Rellena `config.js` (paso 2) y revisa `privacidad.html`: pon el responsable, el correo de contacto y la fecha, y borra el aviso amarillo.
 2. Crea una cuenta en https://vercel.com entrando con GitHub.

@@ -2,8 +2,9 @@
  * 1) La app pide los archivos (fotos, PDFs) a la dirección _blob/<id>: aquí los traemos
  *    de Supabase Storage con la sesión de quien ha entrado (solo cada persona ve los suyos).
  * 2) Guarda una copia de la app para que abra rápido y aunque no haya internet.
+ * 3) Enseña los avisos que llegan con la app cerrada.
  */
-const VERSION = 'v33';
+const VERSION = 'v34';
 const SHELL = ['./', 'index.html', 'shim.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.svg'];
 const CDN = /^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\//;
 let auth = null; // { url, key, token }
@@ -91,4 +92,28 @@ self.addEventListener('fetch', e => {
   } else if (CDN.test(req.url)) {
     e.respondWith(cacheFirst(req));
   }
+});
+
+/* ---------- avisos ---------- */
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json() } catch (x) {}
+  e.waitUntil((async () => {
+    // Con la app delante, los bloques del horario ya los avisa ella. (Safari obliga a enseñar siempre el aviso.)
+    const safari = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Android/.test(navigator.userAgent);
+    if (!safari && /^s\|/.test(d.id || '')) {
+      const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if (cs.some(c => c.visibilityState === 'visible')) return;
+    }
+    await self.registration.showNotification(d.title || 'Apuntia', { body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/aviso.png', tag: d.id || 'apuntia', lang: 'es', data: { ir: d.ir || '' } });
+  })());
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const ir = e.notification.data?.ir || '';
+  e.waitUntil((async () => {
+    const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const c = cs.find(x => x.visibilityState === 'visible') || cs[0];
+    if (c) { try { await c.focus(); c.postMessage({ type: 'ap-ir', ir }); return } catch (x) {} }
+    await self.clients.openWindow('./' + (ir ? '?ir=' + encodeURIComponent(ir) : ''));
+  })());
 });

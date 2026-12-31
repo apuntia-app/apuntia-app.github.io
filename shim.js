@@ -41,8 +41,8 @@
       session = s; tellSW();
       if (s && !before) { hideLogin(); loginWaiters.splice(0).forEach(f => f(s)) }
       if (!s && before) { // al cerrar sesión, empezar de cero (y sin dejar aquí el chat: está guardado en la cuenta)
-        try { ['pe-chat', 'pe-chatts'].forEach(k => localStorage.removeItem(k)) } catch (e) {}
-        location.reload();
+        try { ['pe-chat', 'pe-chatts', 'ap-push'].forEach(k => localStorage.removeItem(k)) } catch (e) {}
+        Promise.race([pushCorta(), new Promise(ok => setTimeout(ok, 1500))]).finally(() => location.reload()); // este aparato deja de recibir avisos
       }
     });
     tellSW();
@@ -256,11 +256,11 @@
     const w = document.createElement('div');
     w.id = 'bk-acct';
     w.innerHTML = `<style>
-      #bk-tr{position:absolute;right:0;top:-2px;z-index:50;display:flex;gap:8px;align-items:center}
-      #bk-tr #dkbtn{position:static}
-      .hrow:has(#bk-tr) .hello{max-width:calc(100% - 96px)}
-      #bk-acct{position:relative}
-      #bk-acct>button{box-sizing:border-box;flex:none;width:40px;height:40px;min-width:0;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--line,#dcd5f2);background:var(--card,#fff);color:var(--ink,#16141f);font:600 15px system-ui,sans-serif;cursor:pointer}
+      .hacts:has(#bk-acct){z-index:50}
+      @media(min-width:561px){.hrow.hrow:has(#bk-acct)>div:not(.hacts){padding-right:250px}}
+      @media(max-width:560px){.hrow.hrow:has(#bk-acct) .hello{max-width:calc(100% - 184px)}}
+      #bk-acct{position:relative;flex:none}
+      #bk-acct>button{box-sizing:border-box;flex:none;width:38px;height:38px;min-width:0;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--line,#dcd5f2);background:var(--card,#fff);color:var(--ink,#16141f);font:600 15px system-ui,sans-serif;cursor:pointer}
       #bk-acct .pop{position:absolute;right:0;top:46px;min-width:230px;background:var(--card,#fff);color:var(--ink,#16141f);border:1px solid var(--line,#dcd5f2);border-radius:14px;padding:12px;box-shadow:0 12px 30px rgba(30,20,60,.18);font:14px/1.4 system-ui,sans-serif}
       #bk-acct .pop[hidden]{display:none}
       #bk-acct .pop p{margin:0 0 10px;color:var(--mut,#5f5a70);word-break:break-all}
@@ -285,14 +285,11 @@
     btn.addEventListener('click', e => { e.stopPropagation(); pop.hidden = !pop.hidden; btn.setAttribute('aria-expanded', String(!pop.hidden)) });
     document.addEventListener('click', e => { if (!w.contains(e.target)) { pop.hidden = true; btn.setAttribute('aria-expanded', 'false') } });
     pop.querySelector('.mp').addEventListener('click', () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); planDialog(btn) });
-    pop.querySelector('.out').addEventListener('click', () => { if (confirm('¿Cerrar sesión en este aparato?')) sb.auth.signOut() });
+    pop.querySelector('.out').addEventListener('click', () => { if (confirm('¿Cerrar sesión en este aparato?')) signOut() });
     pop.querySelector('.del').addEventListener('click', () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); deleteDialog(btn) });
-    // Se pone junto al botón del modo oscuro (arriba a la derecha).
-    const dk = document.getElementById('dkbtn');
-    if (dk && dk.parentElement) {
-      const tr = document.createElement('div'); tr.id = 'bk-tr';
-      dk.parentElement.insertBefore(tr, dk); tr.appendChild(w); tr.appendChild(dk);
-    } else host.appendChild(w);
+    // Se pone con los demás botones de arriba a la derecha (sin taparlos).
+    const ha = document.querySelector('.hacts');
+    if (ha) ha.appendChild(w); else host.appendChild(w);
   }
 
   /* ---------- «Borrar mi cuenta»: archivos, datos y cuenta, para siempre ---------- */
@@ -692,12 +689,64 @@
   };
   sample.limits = async () => ({ images: { maxCount: 8 } });
 
+  /* ---------- avisos con la app cerrada (el servidor está en supabase/avisos.sql y supabase/functions/push) ---------- */
+  const pushSirve = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+  const enInicio = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  let pushClave = null;
+  const pushMio = () => { try { return localStorage.getItem('ap-push') === session?.user?.id } catch (e) { return false } };
+  const pushReg = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, ko) => setTimeout(ko, 6000))]);
+  async function pushCorta() { // quita los avisos de este aparato (en el navegador)
+    if (!pushSirve) return null;
+    try { const u = await (await pushReg()).pushManager.getSubscription(); if (u) { const e = u.endpoint; await u.unsubscribe(); return e } } catch (e) {}
+    return null;
+  }
+  async function signOut() {
+    if (pushMio()) { const e = await pushCorta(); if (e) await Promise.race([sb.rpc('push_off', { p_endpoint: e }), new Promise(ok => setTimeout(ok, 2500))]).catch(() => {}) }
+    return sb.auth.signOut();
+  }
+  async function pushAlta() {
+    const reg = await pushReg(), b = Uint8Array.from(atob(pushClave.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    let u = await reg.pushManager.getSubscription();
+    const suya = u?.options?.applicationServerKey;
+    if (u && suya && String(new Uint8Array(suya)) !== String(b)) { await u.unsubscribe(); u = null } // era de otra clave
+    if (!u) u = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b });
+    const { endpoint, keys } = u.toJSON();
+    const { error } = await sb.rpc('push_on', { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth });
+    if (error) throw error;
+    localStorage.setItem('ap-push', session.user.id);
+  }
+  window.apPush = {
+    // 'nada' (no se puede o el servidor no está listo), 'inicio' (iPhone sin instalar), 'negado', 'no' o 'si'
+    async estado() {
+      if (!(await ready) || !session) return 'nada';
+      if (!pushClave) { const { data } = await sb.rpc('push_key').then(r => r, () => ({})); pushClave = typeof data === 'string' && data.length > 80 ? data : null }
+      if (!pushClave) return 'nada';
+      if (!pushSirve) return esIOS && !enInicio() ? 'inicio' : 'nada';
+      if (Notification.permission === 'denied') return 'negado';
+      if (Notification.permission !== 'granted' || !pushMio()) return 'no';
+      try { await pushAlta(); return 'si' } catch (e) { console.warn('avisos', e?.message); return 'no' }
+    },
+    // Hay que llamarla desde un toque: el navegador pregunta si dejas que la app te avise.
+    async pon() {
+      const p = await Notification.requestPermission();
+      if (p !== 'granted') return p === 'denied' ? 'negado' : 'no';
+      await pushAlta(); return 'si';
+    },
+    async quita() {
+      try { localStorage.removeItem('ap-push') } catch (e) {}
+      const e = await pushCorta(); if (e) await sb.rpc('push_off', { p_endpoint: e });
+      return 'no';
+    },
+    async guarda(lista) { const { data, error } = await sb.rpc('push_set', { p_jobs: lista }); if (error) throw error; return data },
+  };
+
   /* ---------- window.claude ---------- */
   window.claude = {
     async use(name) {
       switch (name) {
         case 'db': { const s = await needSession(); if (!s) return null; await swReady(); accountButton(); return db }
-        case 'user': { const s = await needSession(); return s ? { id: async () => s.user.id, email: async () => s.user.email, signOut: () => sb.auth.signOut() } : null }
+        case 'user': { const s = await needSession(); return s ? { id: async () => s.user.id, email: async () => s.user.email, signOut } : null }
         case 'assets': { if (!configured) { await swReady(); return localAssets } return (await needSession()) ? assets : null }
         case 'downloads': return downloads;
         case 'dictation': return dictation;
@@ -706,5 +755,5 @@
       }
     },
   };
-  window.balukiSignOut = () => sb?.auth.signOut();
+  window.balukiSignOut = () => sb && signOut();
 })();
