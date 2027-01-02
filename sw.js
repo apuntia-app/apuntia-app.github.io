@@ -5,8 +5,8 @@
  *    Ojo: al cambiar cualquier archivo de SHELL hay que subir VERSION, o nadie verá el cambio.
  * 3) Enseña los avisos que llegan con la app cerrada.
  */
-const VERSION = 'v39';
-const SHELL = ['./', 'index.html', 'shim.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.svg'];
+const VERSION = 'v40';
+const SHELL = ['./', 'index.html', 'shim.js', 'config.js', 'lib/supabase.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.svg'];
 const CDN = /^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\//;
 let auth = null; // { url, key, token }
 
@@ -15,7 +15,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open('shell-' + VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k !== 'shell-' + VERSION && k !== 'cdn') await caches.delete(k);
+  for (const k of await caches.keys()) if (k !== 'shell-' + VERSION && k !== 'cdn' && k !== 'archivos') await caches.delete(k);
   await self.clients.claim();
 })()));
 self.addEventListener('message', e => { if (e.data?.type === 'bk-auth') auth = e.data });
@@ -50,6 +50,8 @@ function localBlob(id) {
 
 async function blob(id) {
   if (id.startsWith('local-')) return localBlob(id);
+  // Un archivo subido no cambia nunca: con la copia se abre al momento y también sin internet. Se borra al cerrar sesión.
+  const ca = await caches.open('archivos').catch(() => null), ck = new URL('./_blob/' + encodeURIComponent(id), self.location).href, ya = await ca?.match(ck); if (ya) return ya;
   if (!auth?.token) auth = await askClient();
   if (!auth?.token) return new Response('Sin sesión', { status: 401 });
   const get = () => fetch(auth.url + '/storage/v1/object/authenticated/files/' + id.split('/').map(encodeURIComponent).join('/'),
@@ -58,6 +60,7 @@ async function blob(id) {
   if (r.status === 400 || r.status === 401 || r.status === 403) { // la sesión puede haber caducado
     const a = await askClient(); if (a?.token && a.token !== auth.token) { auth = a; r = await get() }
   }
+  if (r.ok && ca && +(r.headers.get('content-length') || 0) < 20e6) { const d = r.clone(); ca.put(ck, d).then(async () => { const K = await ca.keys(); for (const k of K.slice(0, Math.max(0, K.length - 80))) await ca.delete(k) }).catch(() => {}) }
   return r;
 }
 

@@ -1,18 +1,59 @@
 {
   "name": "Apuntia Studio",
   "short_name": "Apuntia",
-  "description": "Tus apuntes, calendario y un profe con IA para estudiar mejor.",
+  "description": "Organiza tus exámenes, repasa con tarjetas y exámenes de prueba y concéntrate con Tinta.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#ffffff",
-  "theme_color": "#2563eb",
-  "categories": ["education", "productivity"],
+  "background_color": "#4f46e5",
+  "theme_color": "#4f46e5",
+  "categories": [
+    "education",
+    "productivity"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "icons/captura-p.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Modo Atlas: tu temario en un mapa"
+    },
+    {
+      "src": "icons/captura-j.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Modo Intermedio: tu ruta hasta cada examen"
+    },
+    {
+      "src": "icons/captura-k.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Modo Divertido: aprende con Tinta"
+    }
   ]
 }

@@ -50,16 +50,23 @@
     if (!configured) return null;
     const lib = await loadSupabase();
     sb = lib.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
-    session = (await sb.auth.getSession()).data.session;
+    // Sin internet no se puede renovar la sesión: se entra con la que había guardada y se renueva al volver la conexión.
+    const SK = sb.auth.storageKey || 'sb-' + new URL(CFG.supabaseUrl).hostname.split('.')[0] + '-auth-token';
+    const vieja = () => { try { const j = JSON.parse(localStorage.getItem(SK)); return j?.user?.id && j.refresh_token ? j : null } catch (e) { return null } };
+    const antes = vieja(), pide = sb.auth.getSession().then(x => x.data.session || (x.error ? vieja() : null));
+    session = antes ? await Promise.race([pide, new Promise(ok => setTimeout(() => ok(antes), navigator.onLine === false ? 0 : 3500))]) : await pide;
     sb.auth.onAuthStateChange((ev, s) => {
+      if (!s && ev !== 'SIGNED_OUT') return; // sin conexión no es lo mismo que sin sesión
       const before = session?.user?.id;
       session = s; tellSW();
       if (s && !before) { hideLogin(); loginWaiters.splice(0).forEach(f => f(s)) }
       if (!s && before) { // al cerrar sesión, empezar de cero (y sin dejar aquí el chat: está guardado en la cuenta)
         try { ['pe-chat', 'pe-chatts', 'ap-push'].forEach(k => localStorage.removeItem(k)) } catch (e) {}
-        Promise.race([pushCorta(), new Promise(ok => setTimeout(ok, 1500))]).finally(() => location.reload()); // este aparato deja de recibir avisos
+        Promise.race([Promise.all([pushCorta(), borraCopia()]), new Promise(ok => setTimeout(ok, 1500))]).finally(() => location.reload()); // este aparato deja de recibir avisos
       }
     });
+    // Al volver la conexión se renueva la sesión al momento (la librería, tras un fallo, esperaría un rato).
+    addEventListener('online', () => { try { sb.auth.lastRefreshFailure = null } catch (e) {} });
     tellSW();
     return sb;
   })().catch(e => { console.error(e); return null });
@@ -440,7 +447,8 @@
       }
       // 4) Lo que quede en este aparato (menos lo que se guardó aquí sin cuenta).
       try {
-        Object.keys(localStorage).filter(k => k.startsWith('pe-') && k !== 'pe-data').forEach(k => localStorage.removeItem(k));
+        Object.keys(localStorage).filter(k => k.startsWith('pe-') && k !== 'pe-data' && k !== 'pe-dx' && k !== 'pe-dj').forEach(k => localStorage.removeItem(k));
+        Object.keys(localStorage).filter(k => k.startsWith('ap-cola-')).forEach(k => localStorage.removeItem(k));
         sessionStorage.setItem('bk-gone', '1');
       } catch (e) {}
       await sb.auth.signOut({ scope: 'local' }).catch(() => {});
@@ -497,11 +505,21 @@
     } catch (e) { body.replaceChildren(el('p', '', 'No he podido mirar tu plan. Comprueba tu conexión y vuelve a probar.')) }
   }
 
+  /* ---------- copia en este aparato: para abrir la app y seguir estudiando sin internet ---------- */
+  function copia(modo, fn) {
+    return new Promise((ok, ko) => {
+      const r = indexedDB.open('apuntia-copia', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onerror = () => ko(r.error);
+      r.onsuccess = () => { const d = r.result, t = d.transaction('c', modo), q = fn(t.objectStore('c')); t.oncomplete = () => { d.close(); ok(q?.result) }; t.onerror = t.onabort = () => { d.close(); ko(t.error) } };
+    });
+  }
+  const borraCopia = () => Promise.all([copia('readwrite', o => o.clear()).catch(() => {}), window.caches?.delete('archivos').catch(() => {})]);
+
   /* ---------- db: imita collection().doc().set/delete y onSnapshot ---------- */
   function makeCollection(uid) {
     const map = new Map();
     const subs = new Set();
-    let loaded = false;
+    let loaded = false, fresco = false, rec = null; // rec: lo que se toca mientras llega la lista del servidor
     const emit = () => {
       if (!loaded) return;
       const snap = { metadata: { fromCache: false }, docs: [...map].map(([id, v]) => ({ id, data: () => structuredClone(v) })) };
@@ -509,57 +527,97 @@
     };
     let emitT = 0;
     const emitSoon = () => { clearTimeout(emitT); emitT = setTimeout(emit, 30) };
+    let copiaT = 0;
+    const copiaYa = () => { clearTimeout(copiaT); copiaT = 0; if (loaded && session?.user?.id === uid) copia('readwrite', o => o.put([...map], uid)).catch(() => {}) };
+    const copiaSoon = () => { if (!copiaT) copiaT = setTimeout(copiaYa, 1500) };
+    addEventListener('pagehide', () => { if (copiaT) copiaYa() });
+
+    /* Cola: todo cambio se apunta aquí antes de mandarlo y se quita cuando el servidor lo tiene. */
+    const cola = new Map(), KC = 'ap-cola-' + uid; // id → { v (null = borrado), w: quien espera }
+    try { const L = JSON.parse(localStorage.getItem(KC) || '[]'); L.forEach(([id, v]) => cola.set(id, { v, w: [] })) } catch (e) {}
+    let grande = false;
+    const colaLista = copia('readonly', o => o.get('cola-' + uid)).then(L => { (L || []).forEach(([id, v]) => { grande = true; if (!cola.has(id)) cola.set(id, { v, w: [] }) }) }).catch(() => {});
+    function apunta() {
+      const L = [...cola].map(([id, e]) => [id, e.v]);
+      try { L.length ? localStorage.setItem(KC, JSON.stringify(L)) : localStorage.removeItem(KC); if (grande) { grande = false; copia('readwrite', o => o.delete('cola-' + uid)).catch(() => {}) } }
+      catch (e) { grande = true; copia('readwrite', o => o.put(L, 'cola-' + uid)).then(() => localStorage.removeItem(KC)).catch(() => {}) }
+    }
+    const encima = () => { for (const M of [rec, cola]) if (M) for (const [id, e] of M) { const v = M === cola ? e.v : e; v ? map.set(id, v) : map.delete(id) } };
+    const luego = r => !r.status || r.status >= 500 || [401, 408, 429].includes(r.status); // fallo de conexión: se reintenta
+    let subiendo = null, colaT = 0, parado = false;
+    const hecho = (L, err) => { for (const [id, e] of L) { if (cola.get(id) === e) { cola.delete(id); if (!err) rec?.set(id, e.v) } /* subido mientras llegaba la lista: la lista puede traerlo aún como estaba */ e.w.forEach(([ok, ko]) => err ? ko(err) : ok()); e.w = [] } apunta() };
+    function sube() {
+      clearTimeout(colaT);
+      return subiendo ||= (async () => {
+        await colaLista;
+        let solo = false;
+        while (cola.size) {
+          const T = [...cola], U = T.filter(x => x[1].v).slice(0, solo ? 1 : 50), L = U.length ? U : T.slice(0, 1);
+          // Sin la sesión renovada se mandaría sin permiso, y un borrado parecería hecho sin estarlo.
+          let r; try { if ((await sb.auth.getSession()).data.session?.user?.id !== uid) throw new Error('sin sesión renovada'); r = U.length ? await sb.from('docs').upsert(U.map(([id, e]) => ({ user_id: uid, id, data: e.v, updated_at: new Date().toISOString() }))) : await sb.from('docs').delete().eq('user_id', uid).eq('id', L[0][0]) } catch (e) { r = { error: e, status: 0 } }
+          if (!r.error) { hecho(L); if (!U.length || !solo) solo = false; continue }
+          if (luego(r)) { // sin conexión: se queda guardado aquí y se sube solo cuando vuelva
+            cola.forEach(e => { e.w.forEach(([ok]) => ok()); e.w = [] });
+            if (!parado) { parado = true; try { window.apRed?.('sin') } catch (e) {} }
+            colaT = setTimeout(sube, 8000); return;
+          }
+          if (U.length > 1) { solo = true; continue } // uno de ellos no cabe: se mandan de uno en uno
+          hecho(L, quota(r.error));
+        }
+        if (parado) { parado = false; try { window.apRed?.('ya') } catch (e) {} }
+      })().finally(() => { subiendo = null; if (cola.size && !parado) sube() });
+    }
+    addEventListener('online', () => sube());
 
     async function loadAll() {
-      const rows = [];
+      await colaLista;
+      rec = new Map(); const rows = [];
+      if (!(await sb.auth.getSession()).data.session) throw new Error('sin sesión renovada'); // sin ella el servidor respondería «no hay nada»
       for (let from = 0; ; from += 1000) {
         const { data, error } = await sb.from('docs').select('id,data').eq('user_id', uid).range(from, from + 999);
         if (error) throw error;
         rows.push(...data);
         if (data.length < 1000) break;
       }
-      map.clear(); rows.forEach(r => map.set(r.id, r.data));
-      loaded = true; emit();
+      map.clear(); rows.forEach(r => map.set(r.id, r.data)); encima(); rec = null;
+      loaded = fresco = true; emit(); copiaSoon(); if (cola.size) sube();
     }
 
     let channel = null, first = true;
     function listen() {
+      const llega = p => { if (cola.has(p.new.id)) return; map.set(p.new.id, p.new.data); rec?.set(p.new.id, p.new.data); emitSoon(); copiaSoon() };
       channel = sb.channel('docs-' + uid)
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'docs', filter: 'user_id=eq.' + uid }, p => { map.set(p.new.id, p.new.data); emitSoon() })
-        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'docs', filter: 'user_id=eq.' + uid }, p => { map.set(p.new.id, p.new.data); emitSoon() })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'docs', filter: 'user_id=eq.' + uid }, llega)
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'docs', filter: 'user_id=eq.' + uid }, llega)
         // Los borrados no admiten filtro en Supabase: se filtran aquí.
-        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'docs' }, p => { if (p.old?.user_id === uid && map.delete(p.old.id)) emitSoon() })
+        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'docs' }, p => { if (p.old?.user_id === uid && !cola.has(p.old.id) && map.delete(p.old.id)) { rec?.set(p.old.id, null); emitSoon(); copiaSoon() } })
         .subscribe(status => {
           if (status === 'SUBSCRIBED') { if (!first) loadAll().catch(() => {}); first = false } // al volver la conexión, recargar
         });
     }
 
     const quota = e => { const x = new Error(e?.message || 'error'); x.code = /quota|limit|too large|payload/i.test(e?.message || '') ? 'quota_exceeded' : (e?.code || 'error'); return x };
+    const cambia = (id, v) => {
+      v ? map.set(id, v) : map.delete(id); rec?.set(id, v);
+      return new Promise((ok, ko) => { cola.set(id, { v, w: [...(cola.get(id)?.w || []), [ok, ko]] }); apunta(); copiaSoon(); if (parado) { cola.get(id).w = []; ok() } else sube() });
+    };
 
     return {
-      doc(id) {
-        return {
-          async set(obj) {
-            const v = structuredClone(obj); map.set(id, v);
-            const { error } = await sb.from('docs').upsert({ user_id: uid, id, data: v, updated_at: new Date().toISOString() });
-            if (error) throw quota(error);
-          },
-          async delete() {
-            map.delete(id);
-            const { error } = await sb.from('docs').delete().eq('user_id', uid).eq('id', id);
-            if (error) throw quota(error);
-          },
-        };
-      },
+      cola, sube, olvida() { cola.clear(); apunta() },
+      doc(id) { return { set: async obj => cambia(id, structuredClone(obj)), delete: async () => cambia(id, null) } },
       onSnapshot(next, err) {
         const s = { next, err }; subs.add(s);
         if (loaded) emit();
         else if (!channel) {
           listen();
-          // Sin conexión: no pasamos a "modo local" (se verían datos vacíos); reintentamos hasta que vuelva.
-          const tryLoad = () => loadAll().catch(e => { console.warn('Sin conexión con los datos, reintento…', e); setTimeout(tryLoad, 5000) });
+          // Sin conexión: se abre con la copia de este aparato y se sigue intentando hasta que vuelva.
+          let T = 0;
+          const tryLoad = () => { clearTimeout(T); loadAll().catch(e => { rec = null; console.warn('Sin conexión con los datos, reintento…', e); clearTimeout(T); T = setTimeout(tryLoad, 5000) }) };
           tryLoad();
-          addEventListener('online', () => { if (!loaded) tryLoad() });
+          Promise.all([copia('readonly', o => o.get(uid)).catch(() => null), colaLista]).then(([L]) => {
+            if (L?.length) setTimeout(() => { if (loaded) return; map.clear(); L.forEach(([k, v]) => map.set(k, v)); encima(); loaded = true; emit() }, navigator.onLine === false ? 0 : 1200);
+          });
+          addEventListener('online', () => { if (!fresco) tryLoad() });
         }
         return () => subs.delete(s);
       },
@@ -604,6 +662,14 @@
       const tx = d.transaction('f', mode), req = fn(tx.objectStore('f'));
       tx.oncomplete = () => { d.close(); ok(req?.result) };
       tx.onerror = tx.onabort = () => { d.close(); ko(tx.error) };
+    });
+  }
+  // Cuando lo de «sin cuenta» no cabe en localStorage, la app lo pasa a esta base de datos.
+  function datosGrandes() {
+    return new Promise((ok, ko) => {
+      const r = indexedDB.open('apuntia-datos', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('d'); r.onerror = () => ko(r.error);
+      r.onsuccess = () => { const d = r.result, q = d.transaction('d').objectStore('d').get('data'); q.onsuccess = () => { d.close(); const M = new Map(q.result || []); try { JSON.parse(localStorage.getItem('pe-dj') || '[]').forEach(([k, v]) => v ? M.set(k, v) : M.delete(k)) } catch (e) {} ok([...M]) }; q.onerror = () => { d.close(); ko(q.error) } };
     });
   }
   const localAssets = {
@@ -788,8 +854,18 @@
     return null;
   }
   async function signOut() {
+    const col = session && db._cols.get(session.user.id);
+    if (col?.cola.size) {
+      await Promise.race([col.sube(), new Promise(ok => setTimeout(ok, 4000))]);
+      if (col.cola.size && !confirm('Hay cambios que todavía no se han guardado en tu cuenta, porque no hay internet. Si cierras la sesión ahora, los perderás. ¿Cerrar de todas formas?')) return;
+      col.olvida();
+    }
     if (pushMio()) { const e = await pushCorta(); if (e) await Promise.race([sb.rpc('push_off', { p_endpoint: e }), new Promise(ok => setTimeout(ok, 2500))]).catch(() => {}) }
-    return sb.auth.signOut();
+    const r = await sb.auth.signOut().catch(error => ({ error }));
+    if (!r.error) return r;
+    // Sin internet el servidor no contesta, pero de este aparato se sale igual.
+    try { const K = sb.auth.storageKey || 'sb-' + new URL(CFG.supabaseUrl).hostname.split('.')[0] + '-auth-token'; [K, 'pe-chat', 'pe-chatts', 'ap-push'].forEach(k => localStorage.removeItem(k)) } catch (e) {}
+    await borraCopia(); location.reload();
   }
   async function pushAlta() {
     const reg = await pushReg(), b = Uint8Array.from(atob(pushClave.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -831,10 +907,10 @@
    * Antes de abrir la app se sube lo que había en este dispositivo. Lo que ya tenga la cuenta manda.
    * Si algo falla se queda aquí guardado y se vuelve a intentar la próxima vez. */
   async function subeLocal() {
-    let L; try { if (!localStorage.getItem('ap-sube')) return; L = JSON.parse(localStorage.getItem('pe-data') || '[]') } catch (e) { return }
-    const uid = session.user.id, fin = () => { for (const k of ['ap-sube', 'pe-data']) localStorage.removeItem(k); try { indexedDB.deleteDatabase('apuntia-files') } catch (e) {} };
+    let L; try { if (!localStorage.getItem('ap-sube')) return; L = localStorage.getItem('pe-dx') === '1' ? await datosGrandes() : JSON.parse(localStorage.getItem('pe-data') || '[]') } catch (e) { return }
+    const uid = session.user.id, fin = () => { for (const k of ['ap-sube', 'pe-data', 'pe-dx', 'pe-dj']) localStorage.removeItem(k); try { indexedDB.deleteDatabase('apuntia-files'); indexedDB.deleteDatabase('apuntia-datos') } catch (e) {} };
     if (!L.length) return fin();
-    const w = document.createElement('div'); w.setAttribute('role', 'status');
+    let mal = false; const w = document.createElement('div'); w.setAttribute('role', 'status');
     w.style.cssText = 'position:fixed;inset:0;z-index:99998;display:grid;place-items:center;align-content:center;gap:10px;padding:24px;text-align:center;background:linear-gradient(180deg,#5b4bea,#3730a3);color:#fff;font:600 18px/1.4 Lexend,system-ui,sans-serif';
     let cara = ''; try { cara = window.tintaDe('focus', 'j') } catch (e) {}
     w.innerHTML = `<div style="width:120px" aria-hidden="true">${cara}</div><div>Guardando lo tuyo en tu cuenta…</div>`; document.body.append(w);
@@ -857,8 +933,15 @@
         const T = listo.slice(i, i + 100), { error } = await sb.from('docs').upsert(T.map(([id, , data]) => ({ user_id: uid, id, data, updated_at: new Date().toISOString() })));
         if (error) falta.push(...T.map(([id, v]) => [id, v]));
       }
-      if (falta.length) localStorage.setItem('pe-data', JSON.stringify(falta)); else fin();
-    } catch (e) { console.warn('No se pudo subir lo de este dispositivo; se reintenta al volver a abrir.', e) }
+      if (falta.length) { mal = true; if (localStorage.getItem('pe-dx') !== '1') localStorage.setItem('pe-data', JSON.stringify(falta)) } else fin();
+    } catch (e) { mal = true; console.warn('No se pudo subir lo de este dispositivo; se reintenta al volver a abrir.', e) }
+    if (mal) { // que nadie piense que lo ha perdido
+      const otra = await new Promise(ok => {
+        w.lastElementChild.innerHTML = '<b style="display:block;font-size:22px;margin-bottom:6px">No he podido subirlo todo</b><span style="font-weight:500">Tranquilidad: no se ha perdido nada, sigue en este dispositivo. Mira que tengas internet.</span><div style="display:grid;gap:10px;margin-top:22px;min-width:min(300px,82vw)"><button type="button" style="min-height:52px;border:0;border-radius:16px;background:#fff;color:#3730a3;font:700 17px Lexend,system-ui,sans-serif">Volver a intentarlo</button><button type="button" style="min-height:48px;border:0;background:none;color:#fff;font:600 16px Lexend,system-ui,sans-serif">Seguir y probar luego</button></div>';
+        const B = w.querySelectorAll('button'); B[0].onclick = () => ok(true); B[1].onclick = () => ok(false); B[0].focus();
+      });
+      w.remove(); return otra ? subeLocal() : undefined;
+    }
     w.remove();
   }
 
@@ -866,9 +949,9 @@
   window.claude = {
     async use(name) {
       switch (name) {
-        case 'db': { const s = await needSession(); if (!s) return null; await subeLocal(); await swReady(); accountButton(); return db }
+        case 'db': { const s = await needSession(); if (!s) return null; await subeLocal(); accountButton(); return db } // sin esperar al Service Worker: solo hace falta para los archivos
         case 'user': { const s = await needSession(); return s ? { id: async () => s.user.id, email: async () => s.user.email, signOut } : null }
-        case 'assets': { if (!configured || (await ready, !session && sinCuenta())) { await swReady(); return localAssets } return (await needSession()) ? assets : null }
+        case 'assets': { if (!configured || (await ready, !session && sinCuenta())) { await swReady(); return localAssets } if (!(await needSession())) return null; await swReady(); return assets }
         case 'downloads': return downloads;
         case 'dictation': return dictation;
         case 'sample': return CFG.ia && !tienda && (await needSession()) ? sample : null; // en la app de Android, de momento, sin IA
